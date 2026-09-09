@@ -1,0 +1,29 @@
+# It is recommend to put IDE setting files within this. 
+# Depending on what IDE is used, it could be .idea/, bin/, or something of the like
+# I'm adding some common ones to start off.
+# This catches some common IDE's output files and settings to prevent GitHub repo clutter when pushing
+
+### IntelliJ IDEA ###
+out/
+.settings/
+.idea/
+*.iml
+.kotlin
+
+### Eclipse ###
+bin/
+.project
+.classpath
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
