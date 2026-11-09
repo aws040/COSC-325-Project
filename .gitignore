@@ -9,6 +9,7 @@ out/
 .idea/
 *.iml
 .kotlin
+.env
 
 ### Eclipse ###
 bin/

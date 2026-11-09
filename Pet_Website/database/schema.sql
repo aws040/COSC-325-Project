@@ -77,6 +77,32 @@ CREATE TABLE pets (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
+-- health_history_entries: a pet's medical timeline
+-- Written by the pet's owner or by the vet assigned to that pet.
+-- ---------------------------------------------------------------------
+CREATE TABLE health_history_entries (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  pet_id      BIGINT UNSIGNED NOT NULL,
+  entry_type  ENUM('vaccination','checkup','illness','medication','surgery','other') NOT NULL,
+  title       VARCHAR(150)    NOT NULL,
+  entry_date  DATE            NOT NULL,                 -- when it happened (not in the future)
+  notes       TEXT            NULL,
+  recorded_by BIGINT UNSIGNED NULL,                     -- who wrote the entry
+  created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
+                              ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_history_pet_date (pet_id, entry_date),
+  KEY idx_history_recorder (recorded_by),
+  CONSTRAINT fk_history_pet
+    FOREIGN KEY (pet_id) REFERENCES pets (id)
+    ON DELETE CASCADE,                                  -- deleting a pet deletes its history
+  CONSTRAINT fk_history_recorder
+    FOREIGN KEY (recorded_by) REFERENCES users (id)
+    ON DELETE SET NULL                                  -- entries outlive the account that wrote them
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
 -- Payment information: intentionally left out until the payment approach
 -- is decided. If you use a provider like Stripe, store only their customer
 -- ID on users (e.g. payment_customer_id) and never raw card numbers.

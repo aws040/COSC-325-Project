@@ -1,0 +1,101 @@
+"""SQLAlchemy models. These mirror database/schema.sql, which is the source of truth
+for the tables on MySQL (the app does NOT create tables from here; only the tests do)."""
+from datetime import date, datetime
+from typing import Optional
+
+from sqlalchemy import (BigInteger, Boolean, Date, DateTime, Enum, FetchedValue,
+                        ForeignKey, Integer, String, Text, func)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from Core.database import Base
+
+# BIGINT on MySQL. SQLite (used only by the automated tests) needs plain INTEGER
+# for auto-incrementing primary keys.
+ID = BigInteger().with_variant(Integer, "sqlite")
+
+HISTORY_TYPES = ("vaccination", "checkup", "illness", "medication", "surgery", "other")
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(ID, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    first_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    last_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    phone: Mapped[Optional[str]] = mapped_column(String(30))
+    is_veterinarian: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), server_onupdate=FetchedValue())
+
+    veterinarian_profile: Mapped[Optional["VeterinarianProfile"]] = relationship(
+        back_populates="user", uselist=False,
+        cascade="all, delete-orphan", passive_deletes=True)
+    pets: Mapped[list["Pet"]] = relationship(
+        back_populates="owner", cascade="all, delete-orphan", passive_deletes=True)
+
+
+class VeterinarianProfile(Base):
+    __tablename__ = "veterinarian_profiles"
+
+    user_id: Mapped[int] = mapped_column(
+        ID, ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True, autoincrement=False)
+    clinic_name: Mapped[Optional[str]] = mapped_column(String(150))
+    license_number: Mapped[Optional[str]] = mapped_column(String(100))
+    specialty: Mapped[Optional[str]] = mapped_column(String(100))
+    bio: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), server_onupdate=FetchedValue())
+
+    user: Mapped["User"] = relationship(back_populates="veterinarian_profile", lazy="joined")
+
+
+class Pet(Base):
+    __tablename__ = "pets"
+
+    id: Mapped[int] = mapped_column(ID, primary_key=True, autoincrement=True)
+    owner_id: Mapped[int] = mapped_column(
+        ID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    species: Mapped[str] = mapped_column(String(50), nullable=False)
+    breed: Mapped[Optional[str]] = mapped_column(String(100))
+    sex: Mapped[str] = mapped_column(
+        Enum("male", "female", "unknown", name="pet_sex"), nullable=False, default="unknown")
+    date_of_birth: Mapped[Optional[date]] = mapped_column(Date)
+    veterinarian_id: Mapped[Optional[int]] = mapped_column(
+        ID, ForeignKey("veterinarian_profiles.user_id", ondelete="SET NULL"))
+    veterinarian_name_other: Mapped[Optional[str]] = mapped_column(String(150))
+    diet: Mapped[Optional[str]] = mapped_column(Text)
+    activity_level: Mapped[Optional[str]] = mapped_column(
+        Enum("low", "moderate", "high", name="pet_activity"))
+    activity_notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), server_onupdate=FetchedValue())
+
+    owner: Mapped["User"] = relationship(back_populates="pets")
+    veterinarian: Mapped[Optional["VeterinarianProfile"]] = relationship(lazy="joined")
+
+
+class HealthHistoryEntry(Base):
+    __tablename__ = "health_history_entries"
+
+    id: Mapped[int] = mapped_column(ID, primary_key=True, autoincrement=True)
+    pet_id: Mapped[int] = mapped_column(
+        ID, ForeignKey("pets.id", ondelete="CASCADE"), nullable=False)
+    entry_type: Mapped[str] = mapped_column(
+        Enum(*HISTORY_TYPES, name="history_entry_type"), nullable=False)
+    title: Mapped[str] = mapped_column(String(150), nullable=False)
+    entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    recorded_by: Mapped[Optional[int]] = mapped_column(
+        ID, ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), server_onupdate=FetchedValue())
+
+    recorder: Mapped[Optional["User"]] = relationship(lazy="joined", foreign_keys=[recorded_by])

@@ -11,6 +11,8 @@ Auth: `Authorization: Bearer <token>` on every endpoint except register and logi
 - A user can only see and change their own pets. Requesting someone else's pet returns `404`, not `403`, so IDs can't be probed.
 - There is no limit on the number of pets per user. List endpoints are paginated instead.
 - `password_hash` is never returned by any endpoint.
+- `species` is stored lowercase. Blank text fields are saved as `null`.
+- The `/veterinarians` endpoints require a login token like everything else except register and login.
 
 Error format (all errors):
 
@@ -22,6 +24,7 @@ Error format (all errors):
 |---|---|
 | 400 | Validation error |
 | 401 | Missing or invalid token |
+| 403 | You can see it but not change it (e.g. a vet editing an entry they didn't write) |
 | 404 | Not found (or not yours) |
 | 409 | Conflict (e.g. email already registered) |
 
@@ -33,12 +36,13 @@ Error format (all errors):
 |---|---|---|
 | POST | `/auth/register` | Create an account |
 | POST | `/auth/login` | Log in, receive token |
-| POST | `/auth/logout` | Invalidate token |
+| POST | `/auth/logout` | Log out (client discards its token) |
 | GET | `/users/me` | Get my profile |
 | PATCH | `/users/me` | Update my profile |
 | DELETE | `/users/me` | Delete my account (and my pets) |
 | PUT | `/users/me/veterinarian-profile` | Become / update as a veterinarian |
 | DELETE | `/users/me/veterinarian-profile` | Stop being a veterinarian |
+| GET | `/users/me/patients` | (Vets) pets that list me as their vet |
 | GET | `/veterinarians` | Search vets (for the pet form's vet picker) |
 | GET | `/veterinarians/{id}` | One vet's public details |
 | GET | `/pets` | List my pets |
@@ -46,6 +50,11 @@ Error format (all errors):
 | GET | `/pets/{id}` | Get one pet |
 | PATCH | `/pets/{id}` | Update a pet |
 | DELETE | `/pets/{id}` | Delete a pet |
+| GET | `/pets/{id}/history` | List a pet's health history |
+| POST | `/pets/{id}/history` | Add a history entry |
+| GET | `/history/{id}` | Get one entry |
+| PATCH | `/history/{id}` | Update an entry |
+| DELETE | `/history/{id}` | Delete an entry |
 
 ---
 
@@ -80,7 +89,7 @@ Response `200`: same shape as register. Error: `401` on wrong credentials (same 
 
 ### POST `/auth/logout`
 
-Response `204`, no body.
+Response `204`, no body. Tokens are stateless, so logging out means the browser deletes its stored token; the server does not keep a blocklist.
 
 ---
 
@@ -227,6 +236,69 @@ Response `204`.
 
 ---
 
+## Health history
+
+### Who can do what
+
+| | Pet's owner | Vet assigned to that pet | Anyone else |
+|---|---|---|---|
+| List / read entries | yes | yes | `404` |
+| Add an entry | yes | yes | `404` |
+| Edit / delete an entry | any entry | only entries they recorded (else `403`) | `404` |
+
+"Assigned vet" means the pet's `veterinarian_id` is that vet's user id. If the owner changes or clears it, the old vet immediately loses access. Vets do not get access to the pet's other details through `/pets/{id}`; they use `/users/me/patients` below.
+
+### Entry object
+
+```json
+{
+  "id": 31,
+  "pet_id": 12,
+  "entry_type": "vaccination",
+  "title": "Rabies booster",
+  "entry_date": "2026-10-02",
+  "notes": "Left hind leg, no reaction",
+  "recorded_by": { "id": 7, "first_name": "Priya", "last_name": "Shah" },
+  "can_edit": true,
+  "created_at": "2026-11-09T14:05:00Z",
+  "updated_at": "2026-11-09T14:05:00Z"
+}
+```
+
+- `entry_type`: `vaccination`, `checkup`, `illness`, `medication`, `surgery`, or `other`.
+- `entry_date` can't be in the future.
+- `recorded_by` is set by the server from the token, and is `null` if that account was deleted.
+- `can_edit` tells the frontend whether to show edit/delete buttons for the logged-in user.
+
+### GET `/pets/{id}/history`
+
+Query: `entry_type` (optional filter), `sort` (`-entry_date` newest first, the default, or `entry_date`), `page`, `limit` (default 20, max 100).
+Response `200`: `{ "data": [ <entry>, ... ], "page": 1, "limit": 20, "total": 5 }`
+
+### POST `/pets/{id}/history`
+
+Request: `{ "entry_type": "vaccination", "title": "Rabies booster", "entry_date": "2026-10-02", "notes": "optional" }`
+Required: `entry_type`, `title`, `entry_date`. Response `201`: the entry.
+
+### GET `/history/{id}`
+
+Response `200`: the entry. `404` if it doesn't exist or you have no access to its pet.
+
+### PATCH `/history/{id}`
+
+Send only the fields to change (`entry_type`, `title`, `entry_date`, `notes`). Send `"notes": null` to clear notes.
+Response `200`: the entry. `403` if you can see it but didn't record it (vets only).
+
+### DELETE `/history/{id}`
+
+Response `204`. Same permission rule as PATCH. Deleting a pet deletes all of its entries.
+
+### GET `/users/me/patients`
+
+For veterinarians: the pets whose owners have assigned you as their vet, so you can pick one and view or add history. Query: `page`, `limit`. Response `200`: same shape as `GET /pets` (`{ data: [<pet>], page, limit, total }`). Returns an empty list if you aren't a vet.
+
+---
+
 ## Where this fits in the frontend
 
 | Frontend file | Calls |
@@ -234,4 +306,5 @@ Response `204`.
 | `src/Features/auth/api/authApi.ts` | `/auth/*` |
 | `src/Features/pets/api/petsApi.ts` | `/pets`, `/pets/{id}` |
 | `src/Features/care-team/api/` | `/veterinarians` |
+| `src/Features/health-history/api/` | `/pets/{id}/history`, `/history/{id}`, `/users/me/patients` |
 | `src/lib/api/endpoints.ts` | the base paths above, as constants |

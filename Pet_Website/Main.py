@@ -1,0 +1,37 @@
+"""Pet_Website API entry point.
+
+Run from the project root:   uvicorn Main:app --reload
+Interactive API docs:        http://127.0.0.1:8000/docs
+"""
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from Core.config import settings
+from Core.errors import register_error_handlers
+from Core.routers import auth, history, pets, users, veterinarians
+
+app = FastAPI(title="Pet_Website API", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+register_error_handlers(app)
+
+API_PREFIX = "/api/v1"
+app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(users.router, prefix=API_PREFIX)
+app.include_router(veterinarians.router, prefix=API_PREFIX)
+app.include_router(pets.router, prefix=API_PREFIX)
+app.include_router(history.router, prefix=API_PREFIX)
+
+# Serve the HTML frontend from ./Public (put index.html there) at http://127.0.0.1:8000/
+# This must stay LAST so it never shadows the API routes above.
+PUBLIC_DIR = Path(__file__).parent / "Public"
+if PUBLIC_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=PUBLIC_DIR, html=True), name="public")
