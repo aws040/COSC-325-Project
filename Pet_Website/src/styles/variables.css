@@ -1,0 +1,96 @@
+/* =====================================================================
+   Fern design tokens: every color, font size, spacing step and radius lives here.
+   Change a value in this file and the whole site updates.
+   (Colors were matched by eye from the design mockups; swap in the exact hex
+   values from Figma if you have them.)
+   ===================================================================== */
+:root {
+  /* ---- Palette ---- */
+  --green-900: #1b3f33;   /* sidebar */
+  --green-800: #234b3d;   /* primary buttons */
+  --green-700: #2e5a49;   /* active nav item, button hover */
+  --green-600: #3d7561;   /* focus ring, small accents */
+  --sage-100: #e6eee2;    /* tinted panels */
+  --sage-200: #d6e3d1;    /* status pills, selected states */
+  --cream-50: #f6f4ec;    /* page background */
+  --white: #ffffff;
+  --ink-900: #1c3329;     /* main text */
+  --ink-600: #566a60;     /* secondary text */
+  --ink-500: #697970;     /* hints (use sparingly: lowest-contrast text allowed) */
+  --line-200: #e5e2d6;    /* card borders, dividers */
+  --line-300: #d5d2c4;    /* input borders */
+  --peach-100: #f9e5da;   /* avatar, banners, "not saved" tags */
+  --peach-200: #f3d2c1;
+  --rust-600: #b24f2b;    /* notification dot, warnings */
+
+  /* ---- Semantic colors (use these in components) ---- */
+  --bg-page: var(--cream-50);
+  --bg-surface: var(--white);
+  --bg-sidebar: var(--green-900);
+  --bg-tint: var(--sage-100);
+  --bg-nav-active: var(--green-700);
+  --text-primary: var(--ink-900);
+  --text-muted: var(--ink-600);
+  --text-subtle: var(--ink-500);
+  --text-on-dark: #eaf1ec;
+  --text-on-dark-muted: #a9c0b4;
+  --border-subtle: var(--line-200);
+  --border-strong: var(--line-300);
+  --accent: var(--green-800);
+  --accent-hover: var(--green-700);
+  --danger: var(--rust-600);
+
+  /* ---- Typography ---- */
+  --font-sans: "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  --text-2xs: 0.6875rem;  /* 11px */
+  --text-xs: 0.75rem;     /* 12px */
+  --text-sm: 0.875rem;    /* 14px */
+  --text-md: 0.9375rem;   /* 15px: body text */
+  --text-lg: 1.125rem;    /* 18px */
+  --text-xl: 1.375rem;    /* 22px */
+  --text-2xl: 1.75rem;    /* 28px */
+  --text-3xl: 2.125rem;   /* 34px */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.5;
+
+  /* ---- Spacing (4px steps) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* ---- Shape ---- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(28, 51, 41, 0.05);
+  --shadow-popover: 0 8px 24px rgba(28, 51, 41, 0.14);
+
+  /* ---- Layout ---- */
+  --sidebar-width: 232px;
+  --header-height: 64px;
+  --content-max-width: 1160px;
+  /* The sidebar turns into a slide-out drawer below 860px (media queries can't
+     read variables, so that number is written out in the component CSS). */
+
+  /* ---- Layering and motion ---- */
+  --z-header: 20;
+  --z-scrim: 30;
+  --z-sidebar: 40;
+  --z-popover: 50;
+  --ease: 160ms ease;
+}

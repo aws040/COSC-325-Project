@@ -1,0 +1,103 @@
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  height: 100vh;
+  padding: var(--space-6) var(--space-4) var(--space-5);
+  overflow-y: auto;
+  background: var(--bg-sidebar);
+  color: var(--text-on-dark);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--white);
+  text-decoration: none;
+}
+.brand:hover { color: var(--white); }
+
+.sectionLabel {
+  margin: var(--space-8) 0 var(--space-2);
+  padding: 0 var(--space-3);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-on-dark-muted);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.625rem var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-on-dark);
+  text-decoration: none;
+  transition: background-color var(--ease);
+}
+.link:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--white);
+}
+/* React Router adds aria-current="page" to the link for the page you're on. */
+.link[aria-current="page"] {
+  background: var(--bg-nav-active);
+  color: var(--white);
+  font-weight: var(--weight-semibold);
+}
+.link:focus-visible {
+  outline-color: var(--white);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-left: auto;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--peach-100);
+  color: var(--green-900);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+}
+
+/* Narrow screens: the sidebar becomes a drawer that slides in from the left. */
+@media (max-width: 860px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: var(--z-sidebar);
+    transform: translateX(-100%);
+    visibility: hidden; /* so hidden links can't be tabbed to */
+    transition: transform 200ms ease, visibility 0s linear 200ms;
+    box-shadow: var(--shadow-popover);
+  }
+  .open {
+    transform: none;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+}

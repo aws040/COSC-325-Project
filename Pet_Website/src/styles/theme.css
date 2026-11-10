@@ -1,0 +1,52 @@
+/* Theme: applies the tokens from Variables.css to plain HTML elements. */
+body {
+  font-family: var(--font-sans), serif;
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-primary);
+  background: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Page titles are light; names and card titles get their own bolder styles in components. */
+h1, h2, h3, h4 {
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+h1 { font-size: var(--text-3xl); font-weight: var(--weight-regular); }
+h2 { font-size: var(--text-xl);  font-weight: var(--weight-medium); }
+h3 { font-size: var(--text-lg);  font-weight: var(--weight-medium); }
+h4 { font-size: var(--text-md);  font-weight: var(--weight-semibold); }
+
+/* :where() keeps links at zero specificity so component styles always win. */
+:where(a) {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+:where(a:hover) {
+  color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--green-600);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--sage-200);
+}
+
+/* Hides text visually but keeps it for screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
