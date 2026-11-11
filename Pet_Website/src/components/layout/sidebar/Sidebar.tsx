@@ -1,7 +1,6 @@
 import { CalendarDays, LayoutGrid, MessagesSquare, PawPrint, Sprout } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
-// @ts-ignore
 import { SidebarFooter } from "@/Components/layout/footer";
 import { ROUTES } from "@/Config/routes";
 import type { User } from "@/Features/auth/types/auth.types";

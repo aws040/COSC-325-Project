@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Optional
 
 from sqlalchemy import (BigInteger, Boolean, Date, DateTime, Enum, FetchedValue,
-                        ForeignKey, Integer, String, Text, func)
+                        ForeignKey, Integer, Numeric, String, Text, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from Core.database import Base
@@ -13,6 +13,7 @@ from Core.database import Base
 # for auto-incrementing primary keys.
 ID = BigInteger().with_variant(Integer, "sqlite")
 
+PET_CATEGORIES = ("dog", "cat", "bird", "small_mammal", "reptile", "other")
 HISTORY_TYPES = ("vaccination", "checkup", "illness", "medication", "surgery", "other")
 
 
@@ -61,15 +62,27 @@ class Pet(Base):
     owner_id: Mapped[int] = mapped_column(
         ID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    species: Mapped[str] = mapped_column(String(50), nullable=False)
+    category: Mapped[str] = mapped_column(
+        Enum(*PET_CATEGORIES, name="pet_category"), nullable=False)
+    species: Mapped[str] = mapped_column(String(50), nullable=False)  # species / common name
+    scientific_name: Mapped[Optional[str]] = mapped_column(String(150))
     breed: Mapped[Optional[str]] = mapped_column(String(100))
     sex: Mapped[str] = mapped_column(
         Enum("male", "female", "unknown", name="pet_sex"), nullable=False, default="unknown")
     date_of_birth: Mapped[Optional[date]] = mapped_column(Date)
+    date_of_birth_is_estimate: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    with_you_since: Mapped[Optional[date]] = mapped_column(Date)
+    weight_kg: Mapped[Optional[float]] = mapped_column(
+        Numeric(precision=7, scale=3, asdecimal=False))
+    weight_recorded_on: Mapped[Optional[date]] = mapped_column(Date)
+    microchip_number: Mapped[Optional[str]] = mapped_column(String(20))
+    photo_filename: Mapped[Optional[str]] = mapped_column(String(64))
     veterinarian_id: Mapped[Optional[int]] = mapped_column(
         ID, ForeignKey("veterinarian_profiles.user_id", ondelete="SET NULL"))
     veterinarian_name_other: Mapped[Optional[str]] = mapped_column(String(150))
-    diet: Mapped[Optional[str]] = mapped_column(Text)
+    diet: Mapped[Optional[str]] = mapped_column(Text)  # diet, habitat and handling notes
+    allergies: Mapped[Optional[str]] = mapped_column(Text)
+    medications: Mapped[Optional[str]] = mapped_column(Text)
     activity_level: Mapped[Optional[str]] = mapped_column(
         Enum("low", "moderate", "high", name="pet_activity"))
     activity_notes: Mapped[Optional[str]] = mapped_column(Text)
@@ -94,6 +107,10 @@ class HealthHistoryEntry(Base):
     notes: Mapped[Optional[str]] = mapped_column(Text)
     recorded_by: Mapped[Optional[int]] = mapped_column(
         ID, ForeignKey("users.id", ondelete="SET NULL"))
+    # The role the author had WHEN they wrote it, so the label stays right even if the
+    # vet is later unassigned or deletes their account.
+    author_role: Mapped[str] = mapped_column(
+        Enum("owner", "veterinarian", name="history_author_role"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), server_onupdate=FetchedValue())

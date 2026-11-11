@@ -1,9 +1,11 @@
 """Test setup. Tests run against a throwaway in-memory SQLite database, so they never
 touch your real MySQL data and don't need MySQL installed."""
 import os
+import tempfile
 
 # Must happen before anything imports Core.config.
 os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["MEDIA_DIR"] = tempfile.mkdtemp(prefix="pet_media_test_")  # uploads never touch your real folder
 os.environ["JWT_SECRET"] = "test-secret-not-for-real-use"
 
 import pytest

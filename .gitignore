@@ -11,6 +11,7 @@ out/
 .kotlin
 .env
 Pet_Website/node_modules/
+Pet_Website/media/
 
 ### Eclipse ###
 bin/

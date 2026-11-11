@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from Core.database import get_db
 from Core.errors import AppError
+from Core.media import delete_pet_photo
 from Core.models import Pet, User, VeterinarianProfile
 from Core.routers.pets import pet_out
 from Core.schemas import (PetPage, ProfileOut, UserUpdate, VetProfileIn,
@@ -47,8 +48,12 @@ def update_me(body: UserUpdate, user: User = Depends(get_current_user),
 
 @router.delete("", status_code=204)
 def delete_me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    db.delete(user)  # the database cascade removes this user's pets too
+    photos = db.scalars(select(Pet.photo_filename).where(
+        Pet.owner_id == user.id, Pet.photo_filename.is_not(None))).all()
+    db.delete(user)  # the database cascade removes this user's pets and their history
     db.commit()
+    for name in photos:  # and their uploaded photos don't linger on disk
+        delete_pet_photo(name)
     return Response(status_code=204)
 
 

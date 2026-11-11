@@ -28,7 +28,7 @@ def test_pets_are_private_to_their_owner(client):
 def test_owner_comes_from_token_not_request_body(client):
     a, a_id = register(client, "a@example.com")
     b, _ = register(client, "b@example.com")
-    r = client.post(f"{API}/pets", json={"name": "Sneaky", "species": "cat", "owner_id": a_id},
+    r = client.post(f"{API}/pets", json={"name": "Sneaky", "category": "cat", "species": "Cat", "owner_id": a_id},
                     headers=b)
     assert r.status_code == 201
     assert client.get(f"{API}/pets", headers=a).json()["total"] == 0
@@ -67,11 +67,12 @@ def test_assigned_vet_access_and_limits(client):
     assert listing.status_code == 200 and listing.json()["total"] == 1
     assert listing.json()["data"][0]["can_edit"] is False
 
-    # ...but can add their own entry, and edit and delete it.
+    # ...but can add their own entry, labelled as veterinarian-authored, and edit it.
     mine = client.post(f"{API}/pets/{pet_id}/history", headers=vet, json={
         "entry_type": "vaccination", "title": "Rabies", "entry_date": past(5)})
     assert mine.status_code == 201
     assert mine.json()["recorded_by"]["id"] == vet_id and mine.json()["can_edit"] is True
+    assert mine.json()["author_role"] == "veterinarian"
     my_id = mine.json()["id"]
     assert client.patch(f"{API}/history/{my_id}", json={"title": "Rabies booster"},
                         headers=vet).json()["title"] == "Rabies booster"
@@ -81,10 +82,16 @@ def test_assigned_vet_access_and_limits(client):
                         headers=vet).status_code == 403
     assert client.delete(f"{API}/history/{owner_entry['id']}", headers=vet).status_code == 403
 
-    # The owner can delete the vet's entry; the vet can delete their own.
-    assert client.delete(f"{API}/history/{my_id}", headers=owner).status_code == 204
-    again = make_entry(client, vet, pet_id, title="Second")
-    assert client.delete(f"{API}/history/{again['id']}", headers=vet).status_code == 204
+    # The owner can READ the vet's clinical record but not change or delete it.
+    seen = client.get(f"{API}/history/{my_id}", headers=owner).json()
+    assert seen["can_edit"] is False and seen["author_role"] == "veterinarian"
+    assert client.patch(f"{API}/history/{my_id}", json={"title": "x"},
+                        headers=owner).status_code == 403
+    assert client.delete(f"{API}/history/{my_id}", headers=owner).status_code == 403
+    assert client.get(f"{API}/history/{my_id}", headers=owner).json()["title"] == "Rabies booster"
+
+    # The vet can delete their own entry.
+    assert client.delete(f"{API}/history/{my_id}", headers=vet).status_code == 204
 
     # A vet who is NOT assigned to this pet gets nothing.
     assert client.get(f"{API}/pets/{pet_id}/history", headers=other_vet).status_code == 404
@@ -96,6 +103,50 @@ def test_assigned_vet_access_and_limits(client):
     assert client.get(f"{API}/users/me/patients", headers=vet).json()["total"] == 1
     assert client.get(f"{API}/users/me/patients", headers=other_vet).json()["total"] == 0
     assert client.get(f"{API}/users/me/patients", headers=owner).json()["total"] == 0
+
+
+def test_owners_control_only_the_entries_they_wrote(client):
+    owner, _ = register(client, "owner@example.com")
+    pet_id = make_pet(client, owner)
+    own = make_entry(client, owner, pet_id)
+    assert own["author_role"] == "owner" and own["can_edit"] is True
+
+    edited = client.patch(f"{API}/history/{own['id']}", json={"notes": "Updated"}, headers=owner)
+    assert edited.status_code == 200 and edited.json()["notes"] == "Updated"
+    assert client.delete(f"{API}/history/{own['id']}", headers=owner).status_code == 204
+
+
+def test_vet_records_stay_locked_after_the_vet_is_unassigned(client):
+    owner, _ = register(client, "owner@example.com")
+    vet, vet_id = register(client, "vet@example.com")
+    make_vet(client, vet)
+    pet_id = make_pet(client, owner, veterinarian_id=vet_id)
+    entry_id = make_entry(client, vet, pet_id, title="Surgery follow-up")["id"]
+
+    client.patch(f"{API}/pets/{pet_id}", json={"veterinarian_id": None}, headers=owner)
+
+    still = client.get(f"{API}/history/{entry_id}", headers=owner)
+    assert still.status_code == 200
+    assert still.json()["author_role"] == "veterinarian" and still.json()["can_edit"] is False
+    assert client.patch(f"{API}/history/{entry_id}", json={"title": "x"},
+                        headers=owner).status_code == 403
+    assert client.get(f"{API}/history/{entry_id}", headers=vet).status_code == 404  # no access now
+    assert client.patch(f"{API}/history/{entry_id}", json={"title": "x"},
+                        headers=vet).status_code == 404
+
+
+def test_assigned_vet_can_read_the_pet_but_not_change_it(client):
+    owner, _ = register(client, "owner@example.com")
+    vet, vet_id = register(client, "vet@example.com")
+    other_vet, _ = register(client, "other@example.com")
+    make_vet(client, vet)
+    make_vet(client, other_vet)
+    pet_id = make_pet(client, owner, veterinarian_id=vet_id)
+
+    assert client.get(f"{API}/pets/{pet_id}", headers=vet).status_code == 200
+    assert client.patch(f"{API}/pets/{pet_id}", json={"name": "x"}, headers=vet).status_code == 404
+    assert client.delete(f"{API}/pets/{pet_id}", headers=vet).status_code == 404
+    assert client.get(f"{API}/pets/{pet_id}", headers=other_vet).status_code == 404
 
 
 def test_vet_loses_access_when_unassigned(client):

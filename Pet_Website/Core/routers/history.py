@@ -33,9 +33,17 @@ def _entry(db: Session, entry_id: int) -> HealthHistoryEntry:
     return entry
 
 
-def _can_edit(role: str, entry: HealthHistoryEntry, user: User) -> bool:
-    # Owners control their pet's whole history. A vet only controls entries they wrote.
-    return role == "owner" or entry.recorded_by == user.id
+def _can_edit(entry: HealthHistoryEntry, user: User) -> bool:
+    # Everyone, owner or vet, can only change entries they wrote themselves. Clinical records
+    # written by a veterinarian are therefore read-only for the pet's owner.
+    return entry.recorded_by == user.id
+
+
+def _forbidden(entry: HealthHistoryEntry) -> AppError:
+    if entry.author_role == "veterinarian":
+        return AppError(403, "FORBIDDEN",
+                        "Records added by a veterinarian can only be changed by that veterinarian")
+    return AppError(403, "FORBIDDEN", "You can only change entries you recorded")
 
 
 def _out(entry: HealthHistoryEntry, can_edit: bool) -> HistoryOut:
@@ -45,7 +53,7 @@ def _out(entry: HealthHistoryEntry, can_edit: bool) -> HistoryOut:
         entry_date=entry.entry_date, notes=entry.notes,
         recorded_by=RecorderBrief(id=r.id, first_name=r.first_name, last_name=r.last_name)
         if r else None,
-        can_edit=can_edit, created_at=entry.created_at, updated_at=entry.updated_at)
+        author_role=entry.author_role, can_edit=can_edit, created_at=entry.created_at, updated_at=entry.updated_at)
 
 
 @router.get("/pets/{pet_id}/history", response_model=HistoryPage)
@@ -54,7 +62,7 @@ def list_history(pet_id: int,
                  sort: Literal["-entry_date", "entry_date"] = "-entry_date",
                  page: int = Query(1, ge=1), limit: int = Query(20, ge=1, le=100),
                  user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    pet, role = _pet_role(db, user, pet_id, "Pet not found")
+    pet, _role = _pet_role(db, user, pet_id, "Pet not found")
     stmt = select(HealthHistoryEntry).where(HealthHistoryEntry.pet_id == pet.id)
     if entry_type:
         stmt = stmt.where(HealthHistoryEntry.entry_type == entry_type)
@@ -63,15 +71,17 @@ def list_history(pet_id: int,
     order = (col.desc(), idc.desc()) if sort == "-entry_date" else (col.asc(), idc.asc())
     rows = db.scalars(stmt.order_by(*order).offset((page - 1) * limit)
                       .limit(limit)).unique().all()
-    return HistoryPage(data=[_out(e, _can_edit(role, e, user)) for e in rows],
+    return HistoryPage(data=[_out(e, _can_edit(e, user)) for e in rows],
                        page=page, limit=limit, total=total or 0)
 
 
 @router.post("/pets/{pet_id}/history", response_model=HistoryOut, status_code=201)
 def create_entry(pet_id: int, body: HistoryCreate, user: User = Depends(get_current_user),
                  db: Session = Depends(get_db)):
-    pet, _role = _pet_role(db, user, pet_id, "Pet not found")
-    entry = HealthHistoryEntry(pet_id=pet.id, recorded_by=user.id, **body.model_dump())
+    pet, role = _pet_role(db, user, pet_id, "Pet not found")
+    entry = HealthHistoryEntry(pet_id=pet.id, recorded_by=user.id,
+                               author_role="veterinarian" if role == "vet" else "owner",
+                               **body.model_dump())
     db.add(entry)
     db.commit()
     db.refresh(entry)
@@ -82,17 +92,17 @@ def create_entry(pet_id: int, body: HistoryCreate, user: User = Depends(get_curr
 def get_entry(entry_id: int, user: User = Depends(get_current_user),
               db: Session = Depends(get_db)):
     entry = _entry(db, entry_id)
-    _pet, role = _pet_role(db, user, entry.pet_id, "Entry not found")
-    return _out(entry, _can_edit(role, entry, user))
+    _pet_role(db, user, entry.pet_id, "Entry not found")
+    return _out(entry, _can_edit(entry, user))
 
 
 @router.patch("/history/{entry_id}", response_model=HistoryOut)
 def update_entry(entry_id: int, body: HistoryUpdate, user: User = Depends(get_current_user),
                  db: Session = Depends(get_db)):
     entry = _entry(db, entry_id)
-    _pet, role = _pet_role(db, user, entry.pet_id, "Entry not found")
-    if not _can_edit(role, entry, user):
-        raise AppError(403, "FORBIDDEN", "You can only change entries you recorded")
+    _pet_role(db, user, entry.pet_id, "Entry not found")
+    if not _can_edit(entry, user):
+        raise _forbidden(entry)
     for key, value in body.model_dump(exclude_unset=True).items():
         setattr(entry, key, value)
     db.commit()
@@ -104,9 +114,9 @@ def update_entry(entry_id: int, body: HistoryUpdate, user: User = Depends(get_cu
 def delete_entry(entry_id: int, user: User = Depends(get_current_user),
                  db: Session = Depends(get_db)):
     entry = _entry(db, entry_id)
-    _pet, role = _pet_role(db, user, entry.pet_id, "Entry not found")
-    if not _can_edit(role, entry, user):
-        raise AppError(403, "FORBIDDEN", "You can only delete entries you recorded")
+    _pet_role(db, user, entry.pet_id, "Entry not found")
+    if not _can_edit(entry, user):
+        raise _forbidden(entry)
     db.delete(entry)
     db.commit()
     return Response(status_code=204)

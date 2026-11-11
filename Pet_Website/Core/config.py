@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +13,13 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     CORS_ORIGINS: str = "http://localhost:63342,http://127.0.0.1:63342"
+    # Where uploaded photos are stored. Relative paths are relative to the project root.
+    MEDIA_DIR: str = "media"
+
+    @property
+    def media_path(self) -> Path:
+        p = Path(self.MEDIA_DIR)
+        return p if p.is_absolute() else Path(__file__).resolve().parent.parent / p
 
     @property
     def cors_origins_list(self) -> list[str]:

@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Outlet, ScrollRestoration, useLocation, useMatches } from "react-router-dom";
-// @ts-ignore
 import { Header } from "@/Components/layout/header";
-// @ts-ignore
 import { Sidebar } from "@/Components/layout/sidebar";
 import type { RouteHandle } from "@/Config/routes";
 import type { User } from "@/Features/auth/types/auth.types";
 import styles from "./PageShell.module.css";
-// @ts-ignore
 import { PageShellContext } from "./PageShellContext";
 
 interface PageShellProps {

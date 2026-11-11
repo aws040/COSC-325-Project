@@ -8,10 +8,10 @@ Auth: `Authorization: Bearer <token>` on every endpoint except register and logi
 
 - Timestamps are ISO 8601 UTC strings. Dates are `YYYY-MM-DD`.
 - The owner of a pet is always taken from the auth token, never from the request body.
-- A user can only see and change their own pets. Requesting someone else's pet returns `404`, not `403`, so IDs can't be probed.
+- A user can only see and change their own pets (an assigned vet can also read them). Requesting anyone else's pet returns `404`, not `403`, so IDs can't be probed.
 - There is no limit on the number of pets per user. List endpoints are paginated instead.
 - `password_hash` is never returned by any endpoint.
-- `species` is stored lowercase. Blank text fields are saved as `null`.
+- Blank text fields are saved as `null`.
 - The `/veterinarians` endpoints require a login token like everything else except register and login.
 
 Error format (all errors):
@@ -26,6 +26,7 @@ Error format (all errors):
 | 401 | Missing or invalid token |
 | 403 | You can see it but not change it (e.g. a vet editing an entry they didn't write) |
 | 404 | Not found (or not yours) |
+| 413 | Uploaded file too large |
 | 409 | Conflict (e.g. email already registered) |
 
 ---
@@ -50,6 +51,8 @@ Error format (all errors):
 | GET | `/pets/{id}` | Get one pet |
 | PATCH | `/pets/{id}` | Update a pet |
 | DELETE | `/pets/{id}` | Delete a pet |
+| PUT | `/pets/{id}/photo` | Upload or replace the pet's photo |
+| DELETE | `/pets/{id}/photo` | Remove the pet's photo |
 | GET | `/pets/{id}/history` | List a pet's health history |
 | POST | `/pets/{id}/history` | Add a history entry |
 | GET | `/history/{id}` | Get one entry |
@@ -173,66 +176,117 @@ Response `200`: one object like the list item above. `404` if that user isn't a 
 ```json
 {
   "id": 12,
-  "name": "Biscuit",
-  "species": "dog",
-  "breed": "Beagle",
+  "name": "Juniper",
+  "category": "reptile",
+  "species": "Ball Python",
+  "scientific_name": "Python regius",
+  "breed": null,
   "sex": "female",
-  "date_of_birth": "2022-03-14",
-  "age": { "years": 4, "months": 7 },
-  "veterinarian": { "id": 7, "first_name": "Priya", "last_name": "Shah", "clinic_name": "Fairland Animal Clinic" },
+  "date_of_birth": "2023-04-12",
+  "date_of_birth_is_estimate": true,
+  "age": { "years": 3, "months": 7 },
+  "with_you_since": "2024-03-01",
+  "weight_kg": 1.2,
+  "weight_recorded_on": "2026-10-20",
+  "microchip_number": null,
+  "photo_url": "/api/v1/media/pets/3f9a1c7e0b5d4e2a8c6f1d3b9e7a2c40.jpg",
+  "veterinarian": {
+    "id": 7, "first_name": "Elena", "last_name": "Rivera",
+    "clinic_name": "Willow Veterinary", "specialty": "Exotic animal care"
+  },
   "veterinarian_name_other": null,
-  "diet": "Dry kibble twice daily, no chicken",
-  "activity_level": "high",
-  "activity_notes": "Two 30-minute walks a day",
+  "diet": "Appropriately sized rodents. Warm, humid enclosure. Gentle, slow handling.",
+  "allergies": null,
+  "medications": null,
+  "activity_level": null,
+  "activity_notes": null,
   "created_at": "2026-11-09T14:05:00Z",
   "updated_at": "2026-11-09T14:05:00Z"
 }
 ```
 
-- `age` is calculated by the server from `date_of_birth`. It is `null` if no birth date is set.
-- `sex`: `male`, `female`, or `unknown`.
-- `activity_level`: `low`, `moderate`, `high`, or `null`.
-- `veterinarian` is a registered vet (or `null`). `veterinarian_name_other` is for a vet who isn't on the site. A pet should set one or the other, not both.
+| Field | Notes |
+|---|---|
+| `category` | **Required.** `dog`, `cat`, `bird`, `small_mammal`, `reptile`, or `other`. The design labels these Dog, Cat, Bird, Small mammal, Reptile, and Other / Exotic. |
+| `species` | **Required.** The species or common name as a person would type it, e.g. `Rabbit` or `Ball Python`. Capitalisation is kept. |
+| `scientific_name` | Optional, e.g. `Python regius`. |
+| `breed` | Optional breed or variety. |
+| `sex` | `male`, `female`, or `unknown` (default). |
+| `date_of_birth` | Optional. Never in the future. `age` is calculated from it by the server (`null` without a birth date). |
+| `date_of_birth_is_estimate` | The "this date is an estimate" checkbox. Defaults to `false`. Only allowed when there is a `date_of_birth`. |
+| `with_you_since` | Optional date the pet joined the household. Never in the future. |
+| `weight_kg` | Last reported weight in kilograms (more than 0, up to 3 decimal places). Convert for display if you want pounds. |
+| `weight_recorded_on` | Date of that weighing. Defaults to today when a weight is sent without a date. Needs a `weight_kg`. |
+| `microchip_number` | Optional. 9 to 15 digits; spaces and dashes are removed. Not unique, so two pets can share a number without an error. |
+| `photo_url` | `null` until a photo is uploaded. See "Photos" below. |
+| `diet` | The design's **"Diet, habitat & handling notes"** box: free text covering all three. |
+| `allergies` | "Known allergies / sensitivities", free text. |
+| `medications` | "Current medication / supplements", free text. |
+| `activity_level`, `activity_notes` | `low`, `moderate`, `high`, plus free text. Not in the current design, but available. |
+| `veterinarian` | A registered vet (`null` if none), including `specialty` for lines like "Exotic animal care". |
+| `veterinarian_name_other` | A vet who isn't on the site. A pet should set `veterinarian_id` or this, not both. |
 
 ### GET `/pets`
 
-Query: `page` (default 1), `limit` (default 20, max 100), `species` (optional filter), `sort` (`name` or `-created_at`, default `name`).
+Query: `page` (default 1), `limit` (default 20, max 100), `category` (optional filter), `species` (optional filter, case-insensitive), `sort` (`name` or `-created_at`, default `name`).
 Response `200`: `{ "data": [ <pet>, ... ], "page": 1, "limit": 20, "total": 3 }`
 
 ### POST `/pets`
 
-Request:
+Request (only the first three are required):
 
 ```json
 {
-  "name": "Biscuit",
-  "species": "dog",
-  "breed": "Beagle",
+  "name": "Olive",
+  "category": "small_mammal",
+  "species": "Rabbit",
+  "breed": "Holland Lop",
   "sex": "female",
-  "date_of_birth": "2022-03-14",
-  "veterinarian_id": 7,
-  "diet": "Dry kibble twice daily, no chicken",
-  "activity_level": "high",
-  "activity_notes": "Two 30-minute walks a day"
+  "date_of_birth": "2025-05-14",
+  "date_of_birth_is_estimate": true,
+  "allergies": "None known",
+  "medications": "None",
+  "diet": "Timothy hay, leafy greens and rabbit pellets. Indoor pen. Prefers being approached slowly at floor level."
 }
 ```
 
-Required: `name`, `species`. Everything else is optional.
-Validation: `date_of_birth` can't be in the future; `veterinarian_id` must belong to a real veterinarian; don't send both `veterinarian_id` and `veterinarian_name_other`.
-Response `201`: the created pet.
+Validation (all `400`): unknown `category`; dates in the future; `microchip_number` not 9 to 15 digits; `weight_kg` of 0 or less; an estimate flag without a birth date; a `weight_recorded_on` without a weight; `veterinarian_id` that isn't a real vet.
+Response `201`: the created pet. To add a photo, upload it afterwards with `PUT /pets/{id}/photo` using the new pet's `id`.
 
 ### GET `/pets/{id}`
 
-Response `200`: the pet. `404` if it doesn't exist or isn't yours.
+Response `200`: the pet. Readable by its owner and by the vet assigned to it. `404` for anyone else, or if it doesn't exist.
 
 ### PATCH `/pets/{id}`
 
-Send only the fields to change. Send `null` to clear an optional field.
+Owner only. Send only the fields to change. Send `null` to clear an optional field (`name`, `category`, `species`, `sex` and the estimate flag can't be cleared).
+Two conveniences: sending a new `weight_kg` without a date records it as weighed today, and clearing `weight_kg` or `date_of_birth` also clears the date or estimate flag that goes with it.
 Response `200`: the updated pet.
 
 ### DELETE `/pets/{id}`
 
-Response `204`.
+Response `204`. Also deletes the pet's health history and its photo.
+
+### Photos
+
+**`PUT /pets/{id}/photo`** sets or replaces the photo. Send `multipart/form-data` with one field named `file` (JPEG, PNG or WebP, up to 5 MB). Response `200`: the updated pet, with its new `photo_url`. Errors: `400` (not a valid image; the message is in `fields.file`), `413` (too large), `404` (not your pet; only the owner can change a photo, vets cannot).
+
+```js
+const form = new FormData();
+form.append("file", fileInput.files[0]);
+await fetch(`/api/v1/pets/${petId}/photo`, {
+  method: "PUT",
+  headers: { Authorization: `Bearer ${token}` },  // do NOT set Content-Type yourself
+  body: form,
+});
+```
+
+**`DELETE /pets/{id}/photo`** removes it. Response `204`.
+
+How photos are handled:
+- The server re-encodes every upload as a JPEG no larger than 1600 pixels on its longest side. This removes hidden metadata such as the GPS location phone cameras embed, and makes sure the file really is an image.
+- Use `photo_url` directly as an `<img src>`. It is a relative path on the same server. Browsers can't send a login token with an `<img>` tag, so photo URLs are **public to anyone who has the link**. Each name is random and can't be guessed, and uploading a new photo gives a new URL.
+- Photo files are deleted when the photo is replaced or removed, when the pet is deleted, and when the account is deleted.
 
 ---
 
@@ -243,10 +297,15 @@ Response `204`.
 | | Pet's owner | Vet assigned to that pet | Anyone else |
 |---|---|---|---|
 | List / read entries | yes | yes | `404` |
-| Add an entry | yes | yes | `404` |
-| Edit / delete an entry | any entry | only entries they recorded (else `403`) | `404` |
+| Add an entry | yes (shown as **Owner-entered**) | yes (shown as **Veterinarian-authored**) | `404` |
+| Edit / delete an entry | only entries the owner wrote | only entries that vet wrote | `404` |
 
-"Assigned vet" means the pet's `veterinarian_id` is that vet's user id. If the owner changes or clears it, the old vet immediately loses access. Vets do not get access to the pet's other details through `/pets/{id}`; they use `/users/me/patients` below.
+The rule is simple: **you can only change entries you wrote yourself.** That makes a veterinarian's entries clinical records that the owner can read but not change (the design says "Clinical records are added by your care team and aren't editable by owners"). Trying anyway returns `403`.
+
+Things worth knowing:
+- "Assigned vet" means the pet's `veterinarian_id` is that vet's user id. If the owner changes or clears it, the old vet immediately loses access to the pet and its history.
+- Entries a vet wrote stay in the history and stay locked for the owner, even after that vet is unassigned or deletes their account. They are only removed when the pet itself is deleted.
+- An assigned vet can read the pet (`GET /pets/{id}`) so a history page can show its name and photo, but cannot change or delete it, or change its photo.
 
 ### Entry object
 
@@ -259,7 +318,8 @@ Response `204`.
   "entry_date": "2026-10-02",
   "notes": "Left hind leg, no reaction",
   "recorded_by": { "id": 7, "first_name": "Priya", "last_name": "Shah" },
-  "can_edit": true,
+  "author_role": "veterinarian",
+  "can_edit": false,
   "created_at": "2026-11-09T14:05:00Z",
   "updated_at": "2026-11-09T14:05:00Z"
 }
@@ -268,7 +328,8 @@ Response `204`.
 - `entry_type`: `vaccination`, `checkup`, `illness`, `medication`, `surgery`, or `other`.
 - `entry_date` can't be in the future.
 - `recorded_by` is set by the server from the token, and is `null` if that account was deleted.
-- `can_edit` tells the frontend whether to show edit/delete buttons for the logged-in user.
+- `author_role` is `owner` or `veterinarian`: the role the author had when they wrote it. Use it for the "Owner-entered" / "Veterinarian-authored" label. It stays correct even if the vet is later unassigned.
+- `can_edit` is true only for the person who wrote the entry. Show edit/delete buttons only when it is true.
 
 ### GET `/pets/{id}/history`
 
@@ -287,11 +348,11 @@ Response `200`: the entry. `404` if it doesn't exist or you have no access to it
 ### PATCH `/history/{id}`
 
 Send only the fields to change (`entry_type`, `title`, `entry_date`, `notes`). Send `"notes": null` to clear notes.
-Response `200`: the entry. `403` if you can see it but didn't record it (vets only).
+Response `200`: the entry. `403` if you can see it but didn't write it, which includes an owner trying to change an entry a veterinarian wrote.
 
 ### DELETE `/history/{id}`
 
-Response `204`. Same permission rule as PATCH. Deleting a pet deletes all of its entries.
+Response `204`. Same permission rule as PATCH (`403` if you didn't write it). Deleting a pet deletes all of its entries.
 
 ### GET `/users/me/patients`
 
@@ -304,7 +365,7 @@ For veterinarians: the pets whose owners have assigned you as their vet, so you 
 | Frontend file | Calls |
 |---|---|
 | `src/Features/auth/api/authApi.ts` | `/auth/*` |
-| `src/Features/pets/api/petsApi.ts` | `/pets`, `/pets/{id}` |
+| `src/Features/pets/api/petsApi.ts` | `/pets`, `/pets/{id}`, `/pets/{id}/photo` |
 | `src/Features/care-team/api/` | `/veterinarians` |
 | `src/Features/health-history/api/` | `/pets/{id}/history`, `/history/{id}`, `/users/me/patients` |
 | `src/lib/api/endpoints.ts` | the base paths above, as constants |

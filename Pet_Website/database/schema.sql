@@ -47,27 +47,39 @@ CREATE TABLE veterinarian_profiles (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- pets: many pets per user, no limit on how many
+-- pets: many pets per user, no limit on how many.
+-- (CHECK constraints are enforced from MySQL 8.0.16; older 8.0 versions ignore them.)
 -- ---------------------------------------------------------------------
 CREATE TABLE pets (
-  id                      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  owner_id                BIGINT UNSIGNED NOT NULL,
-  name                    VARCHAR(100)    NOT NULL,
-  species                 VARCHAR(50)     NOT NULL,   -- e.g. dog, cat, rabbit (feeds SpeciesSelector)
-  breed                   VARCHAR(100)    NULL,
-  sex                     ENUM('male','female','unknown') NOT NULL DEFAULT 'unknown',
-  date_of_birth           DATE            NULL,       -- age is calculated from this, so it never goes stale
-  veterinarian_id         BIGINT UNSIGNED NULL,       -- vet registered on the site...
-  veterinarian_name_other VARCHAR(150)    NULL,       -- ...or a free-text vet who is not
-  diet                    TEXT            NULL,
-  activity_level          ENUM('low','moderate','high') NULL,
-  activity_notes          TEXT            NULL,
-  created_at              TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at              TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
-                                          ON UPDATE CURRENT_TIMESTAMP,
+  id                        BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  owner_id                  BIGINT UNSIGNED NOT NULL,
+  name                      VARCHAR(100)    NOT NULL,
+  category                  ENUM('dog','cat','bird','small_mammal','reptile','other') NOT NULL,
+  species                   VARCHAR(50)     NOT NULL,   -- species / common name, e.g. Rabbit, Ball Python
+  scientific_name           VARCHAR(150)    NULL,       -- e.g. Python regius
+  breed                     VARCHAR(100)    NULL,       -- breed / variety
+  sex                       ENUM('male','female','unknown') NOT NULL DEFAULT 'unknown',
+  date_of_birth             DATE            NULL,       -- age is calculated from this, so it never goes stale
+  date_of_birth_is_estimate TINYINT(1)      NOT NULL DEFAULT 0,  -- "this date is an estimate"
+  with_you_since            DATE            NULL,       -- when the pet joined the household
+  weight_kg                 DECIMAL(7,3)    NULL,       -- last reported weight
+  weight_recorded_on        DATE            NULL,       -- date of that weighing
+  microchip_number          VARCHAR(20)     NULL,       -- digits only (9 to 15)
+  photo_filename            VARCHAR(64)     NULL,       -- file in the media folder, e.g. 3f9a...jpg
+  veterinarian_id           BIGINT UNSIGNED NULL,       -- vet registered on the site...
+  veterinarian_name_other   VARCHAR(150)    NULL,       -- ...or a free-text vet who is not
+  diet                      TEXT            NULL COMMENT 'Diet, habitat and handling notes',
+  allergies                 TEXT            NULL,       -- known allergies / sensitivities
+  medications               TEXT            NULL,       -- current medication / supplements
+  activity_level            ENUM('low','moderate','high') NULL,
+  activity_notes            TEXT            NULL,
+  created_at                TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at                TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
+                                            ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_pets_owner (owner_id),
   KEY idx_pets_vet (veterinarian_id),
+  CONSTRAINT chk_pets_weight CHECK (weight_kg IS NULL OR weight_kg > 0),
   CONSTRAINT fk_pets_owner
     FOREIGN KEY (owner_id) REFERENCES users (id)
     ON DELETE CASCADE,                                -- deleting a user deletes their pets
@@ -78,7 +90,8 @@ CREATE TABLE pets (
 
 -- ---------------------------------------------------------------------
 -- health_history_entries: a pet's medical timeline
--- Written by the pet's owner or by the vet assigned to that pet.
+-- Written by the pet's owner or by the vet assigned to that pet. People can only
+-- change entries they wrote themselves, so a vet's clinical records are read-only for owners.
 -- ---------------------------------------------------------------------
 CREATE TABLE health_history_entries (
   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -88,6 +101,7 @@ CREATE TABLE health_history_entries (
   entry_date  DATE            NOT NULL,                 -- when it happened (not in the future)
   notes       TEXT            NULL,
   recorded_by BIGINT UNSIGNED NULL,                     -- who wrote the entry
+  author_role ENUM('owner','veterinarian') NOT NULL,    -- their role when they wrote it
   created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
                               ON UPDATE CURRENT_TIMESTAMP,

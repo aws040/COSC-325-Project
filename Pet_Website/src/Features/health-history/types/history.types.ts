@@ -19,6 +19,9 @@ export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   other: "Other",
 };
 
+/** Who wrote an entry, as what, when they wrote it. */
+export type AuthorRole = "owner" | "veterinarian";
+
 export interface RecorderBrief {
   id: number;
   first_name: string;
@@ -33,7 +36,8 @@ export interface HistoryEntry {
   entry_date: string; // "YYYY-MM-DD", never in the future
   notes: string | null;
   recorded_by: RecorderBrief | null; // null if that account was deleted
-  can_edit: boolean;                 // show edit/delete buttons only when true
+  author_role: AuthorRole;           // "Owner-entered" or "Veterinarian-authored" label
+  can_edit: boolean;                 // true only for whoever wrote it: show edit/delete only then
   created_at: string;
   updated_at: string;
 }

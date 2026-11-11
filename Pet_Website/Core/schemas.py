@@ -1,9 +1,10 @@
 """Pydantic models: what the API accepts and returns (see docs/api-endpoints.md)."""
+import re
 from datetime import date, datetime
 from typing import Annotated, Literal, Optional
 
 from pydantic import (BaseModel, ConfigDict, EmailStr, Field, StringConstraints,
-                      field_serializer, field_validator, model_validator)
+                      ValidationInfo, field_serializer, field_validator, model_validator)
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Species = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
@@ -125,6 +126,7 @@ class VetBrief(BaseModel):
     first_name: str
     last_name: str
     clinic_name: Optional[str]
+    specialty: Optional[str]
 
 
 class VetPage(BaseModel):
@@ -135,57 +137,99 @@ class VetPage(BaseModel):
 
 
 # ---------------------------------------------------------------- pets
-class _PetTextCleaning(BaseModel):
-    _clean = field_validator("breed", "veterinarian_name_other", "diet", "activity_notes",
-                             mode="before", check_fields=False)(_blank_to_none)
+Category = Literal["dog", "cat", "bird", "small_mammal", "reptile", "other"]  # keep in sync with models.PET_CATEGORIES
+_TEXT_FIELDS = ("scientific_name", "breed", "veterinarian_name_other", "diet", "allergies",
+                "medications", "activity_notes", "microchip_number")
 
-    @field_validator("date_of_birth", check_fields=False)
+
+class _PetChecks(BaseModel):
+    """Cleaning and per-field rules shared by PetCreate and PetUpdate."""
+
+    _clean = field_validator(*_TEXT_FIELDS, mode="before", check_fields=False)(_blank_to_none)
+
+    @field_validator("date_of_birth", "with_you_since", "weight_recorded_on", check_fields=False)
     @classmethod
-    def _not_future(cls, v):
+    def _not_future(cls, v, info: ValidationInfo):
         if v is not None and v > date.today():
-            raise ValueError("date_of_birth cannot be in the future")
+            raise ValueError(f"{info.field_name} cannot be in the future")
         return v
 
-    @field_validator("species", check_fields=False)
+    @field_validator("microchip_number", check_fields=False)
     @classmethod
-    def _lower_species(cls, v):
-        return v.lower() if isinstance(v, str) else v
+    def _microchip(cls, v):
+        if v is None:
+            return v
+        digits = re.sub(r"[\s-]", "", v)  # allow "985 112 000 123 456" or with dashes
+        if not re.fullmatch(r"[0-9]{9,15}", digits):
+            raise ValueError("microchip_number must be 9 to 15 digits")
+        return digits
+
+    @field_validator("weight_kg", check_fields=False)
+    @classmethod
+    def _round_weight(cls, v):
+        return None if v is None else round(v, 3)
 
 
-class PetCreate(_PetTextCleaning):
+class PetCreate(_PetChecks):
     name: Name
-    species: Species
+    category: Category
+    species: Species                                # species / common name, e.g. "Ball Python"
+    scientific_name: Optional[str] = Field(default=None, max_length=150)
     breed: Optional[str] = Field(default=None, max_length=100)
     sex: Sex = "unknown"
     date_of_birth: Optional[date] = None
+    date_of_birth_is_estimate: bool = False
+    with_you_since: Optional[date] = None
+    weight_kg: Optional[float] = Field(default=None, gt=0, le=9999)
+    weight_recorded_on: Optional[date] = None
+    microchip_number: Optional[str] = Field(default=None, max_length=40)
     veterinarian_id: Optional[int] = None
     veterinarian_name_other: Optional[str] = Field(default=None, max_length=150)
-    diet: Optional[str] = None
+    diet: Optional[str] = None                      # diet, habitat and handling notes
+    allergies: Optional[str] = None
+    medications: Optional[str] = None
     activity_level: Optional[Activity] = None
     activity_notes: Optional[str] = None
 
     @model_validator(mode="after")
-    def _one_vet_source(self):
+    def _consistency(self):
         if self.veterinarian_id is not None and self.veterinarian_name_other:
             raise ValueError("send either veterinarian_id or veterinarian_name_other, not both")
+        if self.date_of_birth_is_estimate and self.date_of_birth is None:
+            raise ValueError("date_of_birth_is_estimate needs a date_of_birth")
+        if self.weight_kg is None and self.weight_recorded_on is not None:
+            raise ValueError("weight_recorded_on needs a weight_kg")
+        if self.weight_kg is not None and self.weight_recorded_on is None:
+            self.weight_recorded_on = date.today()  # a weight with no date means "weighed today"
         return self
 
 
-class PetUpdate(_PetTextCleaning):
+class PetUpdate(_PetChecks):
+    """Every field optional. Rules that depend on the pet's current values are
+    checked in the router, which can see them."""
     name: Optional[Name] = None
+    category: Optional[Category] = None
     species: Optional[Species] = None
+    scientific_name: Optional[str] = Field(default=None, max_length=150)
     breed: Optional[str] = Field(default=None, max_length=100)
     sex: Optional[Sex] = None
     date_of_birth: Optional[date] = None
+    date_of_birth_is_estimate: Optional[bool] = None
+    with_you_since: Optional[date] = None
+    weight_kg: Optional[float] = Field(default=None, gt=0, le=9999)
+    weight_recorded_on: Optional[date] = None
+    microchip_number: Optional[str] = Field(default=None, max_length=40)
     veterinarian_id: Optional[int] = None
     veterinarian_name_other: Optional[str] = Field(default=None, max_length=150)
     diet: Optional[str] = None
+    allergies: Optional[str] = None
+    medications: Optional[str] = None
     activity_level: Optional[Activity] = None
     activity_notes: Optional[str] = None
 
     @model_validator(mode="after")
     def _required_not_null(self):
-        for f in ("name", "species", "sex"):
+        for f in ("name", "category", "species", "sex", "date_of_birth_is_estimate"):
             if f in self.model_fields_set and getattr(self, f) is None:
                 raise ValueError(f"{f} cannot be null")
         return self
@@ -199,14 +243,24 @@ class Age(BaseModel):
 class PetOut(UTCModel):
     id: int
     name: str
+    category: str
     species: str
+    scientific_name: Optional[str]
     breed: Optional[str]
     sex: str
     date_of_birth: Optional[date]
+    date_of_birth_is_estimate: bool
     age: Optional[Age]
+    with_you_since: Optional[date]
+    weight_kg: Optional[float]
+    weight_recorded_on: Optional[date]
+    microchip_number: Optional[str]
+    photo_url: Optional[str]
     veterinarian: Optional[VetBrief]
     veterinarian_name_other: Optional[str]
     diet: Optional[str]
+    allergies: Optional[str]
+    medications: Optional[str]
     activity_level: Optional[str]
     activity_notes: Optional[str]
     created_at: datetime
@@ -271,7 +325,8 @@ class HistoryOut(UTCModel):
     entry_date: date
     notes: Optional[str]
     recorded_by: Optional[RecorderBrief]
-    can_edit: bool          # true if the logged-in user may edit/delete this entry
+    author_role: Literal["owner", "veterinarian"]  # drives the Owner-entered / Veterinarian-authored label
+    can_edit: bool          # true if the logged-in user may edit/delete this entry (they wrote it)
     created_at: datetime
     updated_at: datetime
 

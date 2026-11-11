@@ -23,8 +23,8 @@ def make_vet(client, headers):
 
 
 def make_pet(client, headers, **extra) -> int:
-    r = client.post(f"{API}/pets", json={"name": "Biscuit", "species": "dog", **extra},
-                    headers=headers)
+    body = {"name": "Biscuit", "category": "dog", "species": "Dog", **extra}
+    r = client.post(f"{API}/pets", json=body, headers=headers)
     assert r.status_code == 201, r.text
     return r.json()["id"]
 
