@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -15,6 +16,10 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:63342,http://127.0.0.1:63342"
     # Where uploaded photos are stored. Relative paths are relative to the project root.
     MEDIA_DIR: str = "media"
+    # AI assistant (not switched on yet, see docs/ai-assistant-plan.md). "none" = off.
+    AI_PROVIDER: str = "none"
+    AI_API_KEY: Optional[str] = None
+    AI_MODEL: Optional[str] = None
 
     @property
     def media_path(self) -> Path:

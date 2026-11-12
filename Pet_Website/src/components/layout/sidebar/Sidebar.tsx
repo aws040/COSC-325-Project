@@ -1,7 +1,16 @@
-import { CalendarDays, LayoutGrid, MessagesSquare, PawPrint, Sprout } from "lucide-react";
+import {
+  CalendarDays,
+  LayoutGrid,
+  MessagesSquare,
+  PawPrint,
+  Sparkles,
+  Sprout,
+  Stethoscope,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
-import { SidebarFooter } from "@/Components/layout/footer";
+import { SidebarFooter } from "@/Components/Layout/Footer";
+import { FEATURES } from "@/Config/constants";
 import { ROUTES } from "@/Config/routes";
 import type { User } from "@/Features/auth/types/auth.types";
 import styles from "./Sidebar.module.css";
@@ -15,13 +24,19 @@ interface NavItem {
   showsUnread?: boolean;
 }
 
-/** To add a page to the sidebar, add a line here. */
-const NAV_ITEMS: NavItem[] = [
-  { to: ROUTES.overview, label: "Overview", icon: LayoutGrid, end: true },
-  { to: ROUTES.pets, label: "My Pets", icon: PawPrint },
-  { to: ROUTES.appointments, label: "Appointments", icon: CalendarDays },
-  { to: ROUTES.messages, label: "Messages", icon: MessagesSquare, showsUnread: true },
-];
+/** The sidebar links for this person. To add a page to the sidebar, add a line here. */
+function navItemsFor(user: User): NavItem[] {
+  return [
+    { to: ROUTES.overview, label: "Overview", icon: LayoutGrid, end: true },
+    { to: ROUTES.pets, label: "My Pets", icon: PawPrint },
+    ...(user.is_veterinarian
+      ? [{ to: ROUTES.patients, label: "My Patients", icon: Stethoscope }]
+      : []),
+    { to: ROUTES.appointments, label: "Appointments", icon: CalendarDays },
+    { to: ROUTES.messages, label: "Messages", icon: MessagesSquare, showsUnread: true },
+    ...(FEATURES.assistant ? [{ to: ROUTES.assistant, label: "Assistant", icon: Sparkles }] : []),
+  ];
+}
 
 interface SidebarProps {
   user: User;
@@ -43,7 +58,7 @@ export function Sidebar({ user, unreadMessages = 0, open }: SidebarProps) {
       </p>
       <nav aria-labelledby="sidebar-section">
         <ul className={styles.nav}>
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end, showsUnread }) => (
+          {navItemsFor(user).map(({ to, label, icon: Icon, end, showsUnread }) => (
             <li key={to}>
               <NavLink to={to} end={end} className={styles.link}>
                 <Icon size={18} strokeWidth={1.6} aria-hidden="true" />

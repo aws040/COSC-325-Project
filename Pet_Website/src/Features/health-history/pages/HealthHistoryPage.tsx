@@ -1,13 +1,13 @@
 import { Info, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { EmptyState } from "@/Components/feedback/emptystate";
-import { usePageTitle } from "@/Components/layout/pageshell";
+import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { usePageTitle } from "@/Components/Layout/PageShell";
 import { ROUTES } from "@/Config/routes";
-import { HistoryEntryForm } from "@/Features/health-history/components/HistoryEntryForm";
-import { HistoryEntryTile } from "@/Features/health-history/components/HistoryEntryTile";
-import buttons from "@/Features/health-history/components/historyButtons.module.css";
-import { describeAge, describeError } from "@/Features/health-history/historyFormat";
+import { HistoryEntryForm } from "@/Features/health-history/Components/HistoryEntryForm";
+import { HistoryEntryTile } from "@/Features/health-history/Components/HistoryEntryTile";
+import buttons from "@/Features/health-history/Components/HistoryButtons.module.css";
+import { describeError } from "@/Features/health-history/HistoryFormat";
 import { useHistory } from "@/Features/health-history/hooks/useHistory";
 import { usePetSummary } from "@/Features/health-history/hooks/usePetSummary";
 import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from "@/Features/health-history/types/history.types";
@@ -16,9 +16,10 @@ import type {
   HistoryCreate,
   HistoryEntry,
 } from "@/Features/health-history/types/history.types";
-import { PetTabs } from "@/Features/pets/components/PetTabs";
+import { PetTabs } from "@/Features/pets/Components/PetTabs";
 import { PET_CATEGORY_LABELS } from "@/Features/pets/types/pet.types";
 import type { Pet } from "@/Features/pets/types/pet.types";
+import { describeAge, describeSex } from "@/Lib/utils/petFormat";
 import styles from "./HealthHistoryPage.module.css";
 
 const PAGE_SIZE = 10;
@@ -46,7 +47,7 @@ function PetHeader({ pet }: { pet: Pet }) {
   const details = [
     pet.species,
     describeAge(pet.age),
-    pet.sex !== "unknown" ? pet.sex.charAt(0).toUpperCase() + pet.sex.slice(1) : null,
+    describeSex(pet.sex),
   ].filter(Boolean);
 
   return (

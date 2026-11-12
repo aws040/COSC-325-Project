@@ -336,3 +336,24 @@ class HistoryPage(BaseModel):
     page: int
     limit: int
     total: int
+
+
+# ---------------------------------------------------------------- assistant (scaffold)
+class AssistantTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class AssistantAskIn(BaseModel):
+    pet_id: int
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    conversation: list[AssistantTurn] = Field(default_factory=list, max_length=10)  # earlier turns, oldest first
+
+
+class AssistantAnswerOut(BaseModel):
+    answer: str
+    disclaimer: str
+
+
+class AssistantStatusOut(BaseModel):
+    available: bool

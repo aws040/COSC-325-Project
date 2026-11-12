@@ -2,7 +2,7 @@ import { Bell, ChevronDown, LogOut, Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@/Features/auth/types/auth.types";
 import styles from "./Header.module.css";
-import { getFullName, getInitials } from "./userDisplay";
+import { getFullName, getInitials } from "./UserDisplay";
 
 interface HeaderProps {
   /** Page trail, e.g. ["My Pets", "Juniper"] */

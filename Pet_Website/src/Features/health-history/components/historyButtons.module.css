@@ -1,5 +1,5 @@
 /* Button looks used across the history page. If the team builds a shared Button
-   (Components/ui/button), these can be swapped for it. */
+   (Components/UI/Button), these can be swapped for it. */
 .button {
   display: inline-flex;
   align-items: center;

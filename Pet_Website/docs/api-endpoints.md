@@ -58,6 +58,8 @@ Error format (all errors):
 | GET | `/history/{id}` | Get one entry |
 | PATCH | `/history/{id}` | Update an entry |
 | DELETE | `/history/{id}` | Delete an entry |
+| GET | `/assistant/status` | Is the AI assistant switched on? (scaffold) |
+| POST | `/assistant/ask` | Ask a question about one of my pets (scaffold) |
 
 ---
 
@@ -360,6 +362,35 @@ For veterinarians: the pets whose owners have assigned you as their vet, so you 
 
 ---
 
+## Assistant (scaffold)
+
+The endpoints work, but no AI service is connected yet, so `/ask` answers `503`. See `docs/ai-assistant-plan.md`.
+
+### GET `/assistant/status`
+
+Response `200`: `{ "available": false }`. It becomes `true` once a provider is set up. Use it to choose between the chat and a "coming soon" message.
+
+### POST `/assistant/ask`
+
+Only the pet's **owner** can ask about it (anyone else gets `404`).
+
+```json
+{
+  "pet_id": 12,
+  "question": "Is she eating enough for her age?",
+  "conversation": [
+    { "role": "user", "content": "Hi" },
+    { "role": "assistant", "content": "Hello! How can I help with Juniper?" }
+  ]
+}
+```
+
+- `question`: 1 to 1000 characters. `conversation` (optional): up to 10 earlier turns, oldest first, each 1 to 2000 characters. The server remembers nothing between questions, so send the recent turns every time.
+- Response `200`: `{ "answer": "...", "disclaimer": "..." }`. Always show the disclaimer.
+- Errors: `400` (invalid input), `404` (not your pet), `503` with code `ASSISTANT_UNAVAILABLE` (not set up, or the AI service failed; the message is safe to show).
+
+---
+
 ## Where this fits in the frontend
 
 | Frontend file | Calls |
@@ -367,5 +398,8 @@ For veterinarians: the pets whose owners have assigned you as their vet, so you 
 | `src/Features/auth/api/authApi.ts` | `/auth/*` |
 | `src/Features/pets/api/petsApi.ts` | `/pets`, `/pets/{id}`, `/pets/{id}/photo` |
 | `src/Features/care-team/api/` | `/veterinarians` |
-| `src/Features/health-history/api/` | `/pets/{id}/history`, `/history/{id}`, `/users/me/patients` |
-| `src/lib/api/endpoints.ts` | the base paths above, as constants |
+| `src/Features/health-history/api/` | `/pets/{id}/history`, `/history/{id}` |
+| `src/Features/patients/api/` | `/users/me/patients` |
+| `src/Features/auth/api/authApi.ts` | `/auth/*`, `/users/me` (who owns the stored token) |
+| `src/Features/assistant/api/` | `/assistant/status`, `/assistant/ask` |
+| `src/Lib/api/endpoints.ts` | the base paths above, as constants |

@@ -1,25 +1,41 @@
 import { Link, Navigate, createBrowserRouter, useLocation } from "react-router-dom";
-import { EmptyState } from "@/Components/feedback/emptystate";
-import { PageShell } from "@/Components/layout/pageshell";
+import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { PageShell } from "@/Components/Layout/PageShell";
+// @ts-ignore
+import { Button, getButtonClassName } from "@/Components/UI/Button";
 import { ROUTES } from "@/Config/routes";
 import type { RouteHandle } from "@/Config/routes";
-import { useAuth } from "@/Features/auth/hooks/useAuth";
-import SigninPage from "@/Features/auth/pages/Signinpage";
 import AppointmentsPage from "@/Features/appointments/pages/AppointmentsPage";
 import ScheduleAppointmentPage from "@/Features/appointments/pages/ScheduleAppointmentPage";
+import AssistantPage from "@/Features/assistant/pages/AssistantPage";
+import { useAuth } from "@/Features/auth/hooks/useAuth";
+import SigninPage from "@/Features/auth/pages/SigninPage";
 import HealthHistoryPage from "@/Features/health-history/pages/HealthHistoryPage";
 import ConversationsPage from "@/Features/messages/pages/ConversationsPage";
 import OverviewPage from "@/Features/overview/pages/OverviewPage";
+import PatientsPage from "@/Features/patients/pages/PatientsPage";
 import AddPetPage from "@/Features/pets/pages/AddPetPage";
 import PetProfilePage from "@/Features/pets/pages/PetProfilePage";
 import PetsOverviewPage from "@/Features/pets/pages/PetsOverviewPage";
 
 /** Everything except sign-in needs a logged-in user; everyone else is sent to sign-in. */
 function RequireAuth() {
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading, error, refreshUser, logout } = useAuth();
   const location = useLocation();
 
   if (isLoading) return <p role="status">Loading…</p>;
+
+  // Couldn't find out who this is because the server is down: don't throw them to sign-in.
+  if (error && !user) {
+    return (
+      <EmptyState
+        title="Can’t reach the server"
+        description={error.message}
+        action={<Button onClick={refreshUser}>Try again</Button>}
+      />
+    );
+  }
+
   if (!user) return <Navigate to={ROUTES.signIn} replace state={{ from: location }} />;
   return <PageShell user={user} onLogout={logout} />;
 }
@@ -29,7 +45,11 @@ function NotFound() {
     <EmptyState
       title="Page not found"
       description="That page doesn’t exist, or it has moved."
-      action={<Link to={ROUTES.overview}>Back to Overview</Link>}
+      action={
+        <Link to={ROUTES.overview} className={getButtonClassName({ variant: "secondary" })}>
+          Back to Overview
+        </Link>
+      }
     />
   );
 }
@@ -70,6 +90,11 @@ export const router = createBrowserRouter([
         ],
       },
       {
+        path: "patients", // veterinarians; the page itself explains if you aren't one
+        element: <PatientsPage />,
+        handle: { crumb: "My Patients" } satisfies RouteHandle,
+      },
+      {
         path: "appointments",
         handle: { crumb: "Appointments" } satisfies RouteHandle,
         children: [
@@ -85,6 +110,11 @@ export const router = createBrowserRouter([
         path: "messages",
         element: <ConversationsPage />,
         handle: { crumb: "Messages" } satisfies RouteHandle,
+      },
+      {
+        path: "assistant", // placeholder until the AI section is built; link hidden unless enabled
+        element: <AssistantPage />,
+        handle: { crumb: "Assistant" } satisfies RouteHandle,
       },
       { path: "*", element: <NotFound />, handle: { crumb: "Not found" } satisfies RouteHandle },
     ],

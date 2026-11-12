@@ -14,4 +14,8 @@ export const ENDPOINTS = {
   petPhoto: (petId: number | string) => `/pets/${petId}/photo`,
   petHistory: (petId: number | string) => `/pets/${petId}/history`,
   historyEntry: (entryId: number | string) => `/history/${entryId}`,
+  assistant: {
+    status: "/assistant/status",
+    ask: "/assistant/ask",
+  },
 } as const;

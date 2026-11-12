@@ -10,6 +10,8 @@ export const ROUTES = {
   appointments: "/appointments",
   scheduleAppointment: "/appointments/schedule",
   messages: "/messages",
+  patients: "/patients",   // veterinarians only
+  assistant: "/assistant",
 } as const;
 
 /** Extra info attached to a route. `crumb` is the label shown in the header. */

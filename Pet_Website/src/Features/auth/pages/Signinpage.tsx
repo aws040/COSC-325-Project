@@ -1,4 +1,4 @@
-import { EmptyState } from "@/Components/feedback/emptystate";
+import { EmptyState } from "@/Components/Feedback/EmptyState";
 
 /** PLACEHOLDER: replace this file with the real sign-in page. Keep the default export. */
 export default function SigninPage() {

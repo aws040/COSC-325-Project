@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from Core.config import settings
 from Core.errors import register_error_handlers
 from Core.media import MEDIA_URL, pets_dir
-from Core.routers import auth, history, pets, users, veterinarians
+from Core.routers import assistant, auth, history, pets, users, veterinarians
 
 app = FastAPI(title="Pet_Website API", version="1.0.0")
 
@@ -30,6 +30,7 @@ app.include_router(users.router, prefix=API_PREFIX)
 app.include_router(veterinarians.router, prefix=API_PREFIX)
 app.include_router(pets.router, prefix=API_PREFIX)
 app.include_router(history.router, prefix=API_PREFIX)
+app.include_router(assistant.router, prefix=API_PREFIX)
 
 # Uploaded pet photos. Files get random names, and <img> tags can't send a login token,
 # so these URLs are public to anyone who has the link.

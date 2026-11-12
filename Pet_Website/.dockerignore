@@ -1,0 +1,12 @@
+# Ignore environment and secret files
+.env
+.env.*
+
+# Ignore local dependencies and build folders
+node_modules
+venv/
+__pycache__/
+.git/
+.vscode/
+dist/
+build/

@@ -1,11 +1,11 @@
 import { Check } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import buttons from "@/Features/health-history/components/historyButtons.module.css";
-import { describeError, todayISO } from "@/Features/health-history/historyFormat";
+import buttons from "@/Features/health-history/Components/HistoryButtons.module.css";
+import { describeError, todayISO } from "@/Features/health-history/HistoryFormat";
 import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from "@/Features/health-history/types/history.types";
 import type { EntryType, HistoryCreate, HistoryEntry } from "@/Features/health-history/types/history.types";
-import { ApiError } from "@/lib/api/clients";
+import { ApiError } from "@/Lib/api/clients";
 import styles from "./HistoryEntryForm.module.css";
 
 interface HistoryEntryFormProps {

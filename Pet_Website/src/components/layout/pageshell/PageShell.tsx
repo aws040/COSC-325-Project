@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Outlet, ScrollRestoration, useLocation, useMatches } from "react-router-dom";
-import { Header } from "@/Components/layout/header";
-import { Sidebar } from "@/Components/layout/sidebar";
+import { Header } from "@/Components/Layout/Header";
+import { Sidebar } from "@/Components/Layout/Sidebar";
 import type { RouteHandle } from "@/Config/routes";
 import type { User } from "@/Features/auth/types/auth.types";
 import styles from "./PageShell.module.css";

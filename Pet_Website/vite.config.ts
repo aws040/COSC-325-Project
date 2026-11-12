@@ -11,6 +11,10 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   server: {
+    allowedHosts: [
+      'aws040.local',
+      'localhost',
+    ],
     port: 5173,
     // The browser calls /api/... on this server and Vite forwards it to the Python
     // backend, so there are no CORS problems in development.
