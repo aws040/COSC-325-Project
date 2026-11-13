@@ -1,0 +1,33 @@
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  background: var(--bg-tint);
+  color: var(--accent);
+  border-radius: 50%;
+  font-weight: var(--weight-bold);
+  font-size: var(--text-sm);
+}
+.name {
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+.meta {
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.note {
+  margin: var(--space-5) 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}

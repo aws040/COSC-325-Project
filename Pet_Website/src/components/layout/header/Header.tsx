@@ -2,7 +2,7 @@ import { Bell, ChevronDown, LogOut, Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@/Features/auth/types/auth.types";
 import styles from "./Header.module.css";
-import { getFullName, getInitials } from "./UserDisplay";
+import { getFullName, getInitials } from "./userDisplay";
 
 interface HeaderProps {
   /** Page trail, e.g. ["My Pets", "Juniper"] */
@@ -88,6 +88,7 @@ export function Header({
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
             aria-controls="account-menu"
+            aria-label="Account menu"
           >
             <span className={styles.avatar} aria-hidden="true">
               {getInitials(user)}

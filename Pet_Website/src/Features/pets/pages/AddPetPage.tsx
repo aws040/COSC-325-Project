@@ -1,6 +1,13 @@
-import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { useNavigate } from "react-router-dom";
+import { ROUTES } from "@/Config/routes";
+import { PetForm } from "../components/PetForm/PetForm";
 
-/** PLACEHOLDER: replace this file with the real page. Keep the default export. */
 export default function AddPetPage() {
-  return <EmptyState title="Add a pet" description="Placeholder: the new-pet form goes here." />;
+  const navigate = useNavigate();
+  return (
+    <PetForm
+      onSaved={(pet) => navigate(ROUTES.pet(pet.id))}
+      onCancel={() => navigate(ROUTES.pets)}
+    />
+  );
 }

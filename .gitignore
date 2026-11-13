@@ -36,3 +36,8 @@ bin/
 
 
 #Test
+
+# Frontend build and browser-test output
+Pet_Website/dist/
+Pet_Website/test-results/
+Pet_Website/playwright-report/

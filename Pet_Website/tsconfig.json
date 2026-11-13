@@ -10,6 +10,7 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "strict": true,
+    "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "paths": { "@/*": ["./src/*"] }
   },

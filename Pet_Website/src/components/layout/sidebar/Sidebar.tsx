@@ -6,10 +6,11 @@ import {
   Sparkles,
   Sprout,
   Stethoscope,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
-import { SidebarFooter } from "@/Components/Layout/Footer";
+import { SidebarFooter } from "@/components/layout/footer";
 import { FEATURES } from "@/Config/constants";
 import { ROUTES } from "@/Config/routes";
 import type { User } from "@/Features/auth/types/auth.types";
@@ -33,8 +34,15 @@ function navItemsFor(user: User): NavItem[] {
       ? [{ to: ROUTES.patients, label: "My Patients", icon: Stethoscope }]
       : []),
     { to: ROUTES.appointments, label: "Appointments", icon: CalendarDays },
-    { to: ROUTES.messages, label: "Messages", icon: MessagesSquare, showsUnread: true },
-    ...(FEATURES.assistant ? [{ to: ROUTES.assistant, label: "Assistant", icon: Sparkles }] : []),
+    {
+      to: ROUTES.messages,
+      label: "Messages",
+      icon: MessagesSquare,
+      showsUnread: true,
+    },
+    ...(FEATURES.assistant
+      ? [{ to: ROUTES.assistant, label: "Assistant", icon: Sparkles }]
+      : []),
   ];
 }
 
@@ -43,12 +51,36 @@ interface SidebarProps {
   unreadMessages?: number;
   /** Mobile only: whether the slide-out drawer is showing */
   open: boolean;
+  onClose: () => void;
 }
 
-export function Sidebar({ user, unreadMessages = 0, open }: SidebarProps) {
+export function Sidebar({
+  user,
+  unreadMessages = 0,
+  open,
+  onClose,
+}: SidebarProps) {
   return (
-    <aside id="site-sidebar" className={`${styles.sidebar} ${open ? styles.open : ""}`}>
-      <Link to={ROUTES.overview} className={styles.brand} aria-label="Fern, go to Overview">
+    <aside
+      id="site-sidebar"
+      className={`${styles.sidebar} ${open ? styles.open : ""}`}
+      role={open ? "dialog" : undefined}
+      aria-modal={open || undefined}
+      aria-label={open ? "Navigation" : undefined}
+    >
+      <button
+        className={styles.closeButton}
+        type="button"
+        onClick={onClose}
+        aria-label="Close navigation"
+      >
+        <X size={22} aria-hidden="true" />
+      </button>
+      <Link
+        to={ROUTES.overview}
+        className={styles.brand}
+        aria-label="Fern, go to Overview"
+      >
         <Sprout size={28} strokeWidth={1.6} aria-hidden="true" />
         fern
       </Link>
@@ -58,22 +90,26 @@ export function Sidebar({ user, unreadMessages = 0, open }: SidebarProps) {
       </p>
       <nav aria-labelledby="sidebar-section">
         <ul className={styles.nav}>
-          {navItemsFor(user).map(({ to, label, icon: Icon, end, showsUnread }) => (
-            <li key={to}>
-              <NavLink to={to} end={end} className={styles.link}>
-                <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
-                <span>{label}</span>
-                {showsUnread && unreadMessages > 0 ? (
-                  <>
-                    <span className={styles.badge} aria-hidden="true">
-                      {unreadMessages}
-                    </span>
-                    <span className="visually-hidden">, {unreadMessages} unread</span>
-                  </>
-                ) : null}
-              </NavLink>
-            </li>
-          ))}
+          {navItemsFor(user).map(
+            ({ to, label, icon: Icon, end, showsUnread }) => (
+              <li key={to}>
+                <NavLink to={to} end={end} className={styles.link}>
+                  <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
+                  <span>{label}</span>
+                  {showsUnread && unreadMessages > 0 ? (
+                    <>
+                      <span className={styles.badge} aria-hidden="true">
+                        {unreadMessages}
+                      </span>
+                      <span className="visually-hidden">
+                        , {unreadMessages} unread
+                      </span>
+                    </>
+                  ) : null}
+                </NavLink>
+              </li>
+            ),
+          )}
         </ul>
       </nav>
 

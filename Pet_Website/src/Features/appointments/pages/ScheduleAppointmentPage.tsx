@@ -1,4 +1,4 @@
-import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { EmptyState } from "@/components/feedback/emptystate";
 
 /** PLACEHOLDER: replace this file with the real page. Keep the default export. */
 export default function ScheduleAppointmentPage() {

@@ -1,15 +1,14 @@
 import { Link, Navigate, createBrowserRouter, useLocation } from "react-router-dom";
-import { EmptyState } from "@/Components/Feedback/EmptyState";
-import { PageShell } from "@/Components/Layout/PageShell";
-// @ts-ignore
-import { Button, getButtonClassName } from "@/Components/UI/Button";
+import { EmptyState } from "@/components/feedback/emptystate";
+import { PageShell } from "@/components/layout/pageshell";
+import { Button, getButtonClassName } from "@/components/ui/button";
 import { ROUTES } from "@/Config/routes";
 import type { RouteHandle } from "@/Config/routes";
 import AppointmentsPage from "@/Features/appointments/pages/AppointmentsPage";
 import ScheduleAppointmentPage from "@/Features/appointments/pages/ScheduleAppointmentPage";
 import AssistantPage from "@/Features/assistant/pages/AssistantPage";
 import { useAuth } from "@/Features/auth/hooks/useAuth";
-import SigninPage from "@/Features/auth/pages/SigninPage";
+import SigninPage from "@/Features/auth/pages/Signinpage";
 import HealthHistoryPage from "@/Features/health-history/pages/HealthHistoryPage";
 import ConversationsPage from "@/Features/messages/pages/ConversationsPage";
 import OverviewPage from "@/Features/overview/pages/OverviewPage";

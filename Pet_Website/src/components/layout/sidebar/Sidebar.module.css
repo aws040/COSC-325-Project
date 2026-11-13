@@ -5,11 +5,14 @@
   flex-direction: column;
   width: var(--sidebar-width);
   height: 100vh;
+  height: 100dvh;
   padding: var(--space-6) var(--space-4) var(--space-5);
   overflow-y: auto;
   background: var(--bg-sidebar);
   color: var(--text-on-dark);
 }
+
+.closeButton { display: none; }
 
 .brand {
   display: flex;
@@ -85,6 +88,8 @@
 
 /* Narrow screens: the sidebar becomes a drawer that slides in from the left. */
 @media (max-width: 860px) {
+  .closeButton { display: grid; place-items: center; position: absolute; top: 12px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text-on-dark); }
+  .closeButton:focus-visible { outline-color: var(--white); }
   .sidebar {
     position: fixed;
     top: 0;

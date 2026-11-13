@@ -1,5 +1,5 @@
-import { ApiError } from "@/Lib/api/clients";
-import { describeAge } from "@/Lib/utils/petFormat";
+import { ApiError } from "@/lib/api/clients";
+import { describeAge } from "@/lib/utils/petFormat";
 import type { HistoryEntry } from "@/Features/health-history/types/history.types";
 
 // Re-exported so existing imports keep working; the code now lives in lib/utils/petFormat.ts.

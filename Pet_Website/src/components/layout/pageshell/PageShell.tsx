@@ -1,7 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { Outlet, ScrollRestoration, useLocation, useMatches } from "react-router-dom";
-import { Header } from "@/Components/Layout/Header";
-import { Sidebar } from "@/Components/Layout/Sidebar";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  useMatches,
+} from "react-router-dom";
+import { Header } from "@/components/layout/header";
+import { Sidebar } from "@/components/layout/sidebar";
 import type { RouteHandle } from "@/Config/routes";
 import type { User } from "@/Features/auth/types/auth.types";
 import styles from "./PageShell.module.css";
@@ -26,6 +31,7 @@ export function PageShell({
   hasNotifications = false,
 }: PageShellProps) {
   const [navOpen, setNavOpen] = useState(false);
+  const mainRef = useRef<HTMLDivElement>(null);
   const [crumbOverride, setCrumbOverride] = useState<string[] | null>(null);
   const { pathname } = useLocation();
   const matches = useMatches();
@@ -44,14 +50,50 @@ export function PageShell({
     setNavOpen(false);
   }, [pathname]);
 
-  // Escape closes the mobile drawer.
+  // Keep keyboard focus in the mobile drawer and restore it on close.
   useEffect(() => {
     if (!navOpen) return;
+    const sidebar = document.getElementById("site-sidebar");
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    const main = mainRef.current;
+    if (main) main.inert = true;
+    document.body.style.overflow = "hidden";
+    const focusable = () =>
+      Array.from(
+        sidebar?.querySelectorAll<HTMLElement>(
+          "a[href], button:not(:disabled)",
+        ) ?? [],
+      ).filter((el) => el.getClientRects().length > 0);
+    focusable()[0]?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setNavOpen(false);
+      if (e.key === "Tab") {
+        const elements = focusable();
+        const first = elements[0];
+        const last = elements[elements.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
     };
+    const media = window.matchMedia("(min-width: 861px)");
+    const closeOnDesktop = () => {
+      if (media.matches) setNavOpen(false);
+    };
+    media.addEventListener("change", closeOnDesktop);
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      media.removeEventListener("change", closeOnDesktop);
+      document.body.style.overflow = previousOverflow;
+      if (main) main.inert = false;
+      previousFocus?.focus();
+    };
   }, [navOpen]);
 
   useEffect(() => {
@@ -65,12 +107,21 @@ export function PageShell({
       </a>
 
       <div className={styles.shell}>
-        <Sidebar user={user} unreadMessages={unreadMessages} open={navOpen} />
+        <Sidebar
+          user={user}
+          unreadMessages={unreadMessages}
+          open={navOpen}
+          onClose={() => setNavOpen(false)}
+        />
         {navOpen ? (
-          <div className={styles.scrim} onClick={() => setNavOpen(false)} aria-hidden="true" />
+          <div
+            className={styles.scrim}
+            onClick={() => setNavOpen(false)}
+            aria-hidden="true"
+          />
         ) : null}
 
-        <div className={styles.main}>
+        <div className={styles.main} ref={mainRef}>
           <Header
             crumbs={crumbs}
             user={user}

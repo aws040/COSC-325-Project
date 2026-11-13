@@ -1,0 +1,221 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(240px, 0.9fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.field > span:first-child,
+.field > label {
+  font-weight: var(--weight-semibold);
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-weight: var(--weight-regular);
+}
+.field textarea {
+  resize: vertical;
+}
+.field input:disabled {
+  background: var(--bg-page);
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.fieldError {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+.full {
+  grid-column: 1 / -1;
+}
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  padding-top: var(--space-6);
+}
+.checkbox input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.categories {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  border: 0;
+  padding: 0;
+  margin: 0 0 var(--space-5);
+  min-width: 0;
+}
+.categories legend {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.categories label {
+  position: relative;
+}
+.categories input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.categories span {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 10px 12px;
+  min-height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.categories input:checked + span {
+  border-color: var(--accent);
+  background: var(--bg-tint);
+  color: var(--accent);
+}
+.categories input:focus-visible + span {
+  outline: 2px solid var(--green-600);
+  outline-offset: 2px;
+}
+.hint {
+  color: var(--text-subtle);
+  font-size: var(--text-xs);
+  margin-top: var(--space-3);
+}
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+.footer p {
+  margin: 0;
+  flex: 1;
+}
+.footer button {
+  flex-shrink: 0;
+}
+.photoPicker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  min-height: 150px;
+}
+.photoLabel {
+  font-size: var(--text-sm);
+  color: var(--accent);
+}
+.photoPicker input {
+  max-width: 100%;
+  font-size: var(--text-xs);
+}
+.photoPicker .previewImage {
+  width: 100%;
+  height: 160px;
+}
+.previewName {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+}
+.previewBadge {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+.tipTitle {
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: var(--text-lg);
+}
+@media (max-width: 1120px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .layout > aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .grid,
+  .layout > aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .checkbox {
+    padding-top: 0;
+  }
+  .footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+.layout > footer {
+  grid-column: 1;
+}
+.photoPicker input::file-selector-button {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--accent);
+  padding: 8px 10px;
+  cursor: pointer;
+  margin-right: 8px;
+}
+.field + .field,
+.fields section > p + .field {
+  margin-top: var(--space-4);
+}
+.grid .field + .field {
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  .field input,
+  .field select,
+  .field textarea {
+    font-size: 16px;
+  }
+}

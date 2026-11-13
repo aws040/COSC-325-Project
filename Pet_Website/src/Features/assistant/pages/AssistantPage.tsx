@@ -1,4 +1,4 @@
-import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { EmptyState } from "@/components/feedback/emptystate";
 import { useAssistantStatus } from "@/Features/assistant/hooks/useAssistantStatus";
 
 /**

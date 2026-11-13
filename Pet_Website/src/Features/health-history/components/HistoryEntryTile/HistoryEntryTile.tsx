@@ -10,8 +10,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
-import buttons from "@/Features/health-history/Components/HistoryButtons.module.css";
-import { describeAuthor, formatEntryDate } from "@/Features/health-history/HistoryFormat";
+import buttons from "@/Features/health-history/components/historyButtons.module.css";
+import { describeAuthor, formatEntryDate } from "@/Features/health-history/historyFormat";
 import { ENTRY_TYPE_LABELS } from "@/Features/health-history/types/history.types";
 import type { EntryType, HistoryEntry } from "@/Features/health-history/types/history.types";
 import styles from "./HistoryEntryTile.module.css";

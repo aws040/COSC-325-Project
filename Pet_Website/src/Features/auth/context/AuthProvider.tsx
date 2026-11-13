@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import * as authApi from "@/Features/auth/api/authApi";
 import type { AuthState, LoginRequest, RegisterRequest, User } from "@/Features/auth/types/auth.types";
-import { ApiError } from "@/Lib/api/clients";
-import { setUnauthorizedHandler } from "@/Lib/api/interceptors";
-import { clearAuthToken, getAuthToken, setAuthToken } from "@/Lib/api/token";
+import { ApiError } from "@/lib/api/clients";
+import { setUnauthorizedHandler } from "@/lib/api/interceptors";
+import { clearAuthToken, getAuthToken, setAuthToken } from "@/lib/api/token";
 import { AuthContext } from "./AuthContext";
 
 /**
