@@ -1,0 +1,21 @@
+.tabs {
+  display: flex;
+  gap: var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+.tab {
+  flex: none;
+  padding: var(--space-3) 0;
+  margin-bottom: -1px; /* sits on top of the divider line */
+  border-bottom: 2px solid transparent;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.tab:hover { color: var(--text-primary); }
+.tab[aria-current="page"] {
+  border-bottom-color: var(--green-800);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}

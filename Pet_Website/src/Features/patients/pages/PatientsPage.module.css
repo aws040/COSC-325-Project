@@ -1,0 +1,6 @@
+.page { display: flex; flex-direction: column; gap: var(--space-5); }
+.title { font-size: var(--text-3xl); }
+.subtitle { margin-top: var(--space-2); color: var(--text-muted); }
+.list { display: flex; flex-direction: column; gap: var(--space-3); list-style: none; }
+.pager { display: flex; align-items: center; justify-content: center; gap: var(--space-4); }
+.pageInfo { font-size: var(--text-sm); color: var(--text-muted); }
