@@ -1,5 +1,5 @@
-import { EmptyState } from "@/components/feedback/emptystate";
-import { useAssistantStatus } from "@/Features/assistant/hooks/useAssistantStatus";
+import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { useAssistantStatus } from "@/Features/Assistant/Hooks/UseAssistantStatus";
 
 /**
  * /assistant. PLACEHOLDER: checks whether the backend has the assistant switched on and says so.

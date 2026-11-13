@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ApiError } from "@/lib/api/clients";
+import { ApiError } from "@/Lib/Api/Clients";
 import {
   listConversations,
   markConversationRead,
   sendMessage,
-} from "../api/messagesApi";
-import type { Conversation } from "../types/message.types";
+} from "../Api/MessagesApi";
+import type { Conversation } from "../Types/Message.types";
 
 export function useConversations() {
   const [conversations, setConversations] = useState<Conversation[]>([]);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { getPet, listPets } from "../api/petsApi";
-import type { Pet, PetCategory } from "../types/pet.types";
-import type { Page } from "@/Shared/types/api.types";
+import { getPet, listPets } from "../Api/PetsApi";
+import type { Pet, PetCategory } from "../Types/Pet.types";
+import type { Page } from "@/Shared/Types/Api.types";
 
 export function usePets(page = 1, category?: PetCategory) {
   const [data, setData] = useState<Page<Pet> | null>(null);

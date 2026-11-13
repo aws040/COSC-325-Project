@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { listPatients } from "@/Features/patients/api/patientsApi";
-import type { Pet } from "@/Features/pets/types/pet.types";
-import type { Page } from "@/Shared/types/api.types";
+import { listPatients } from "@/Features/Patients/Api/PatientsApi";
+import type { Pet } from "@/Features/Pets/Types/Pet.types";
+import type { Page } from "@/Shared/Types/Api.types";
 
 /** Loads one page of the veterinarian's patients. */
 export function usePatients(page: number, limit: number) {

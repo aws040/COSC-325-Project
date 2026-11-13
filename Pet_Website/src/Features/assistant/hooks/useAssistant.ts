@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { askAssistant } from "@/Features/assistant/api/assistantApi";
-import { MAX_CONVERSATION_TURNS, MAX_TURN_LENGTH } from "@/Features/assistant/types/assistant.types";
-import type { ChatTurn } from "@/Features/assistant/types/assistant.types";
+import { askAssistant } from "@/Features/Assistant/Api/AssistantApi";
+import { MAX_CONVERSATION_TURNS, MAX_TURN_LENGTH } from "@/Features/Assistant/Types/Assistant.types";
+import type { ChatTurn } from "@/Features/Assistant/Types/Assistant.types";
 
 /**
  * The conversation about ONE pet. Each new question is sent together with the recent turns,

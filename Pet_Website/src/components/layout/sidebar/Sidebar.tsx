@@ -10,10 +10,10 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link, NavLink } from "react-router-dom";
-import { SidebarFooter } from "@/components/layout/footer";
-import { FEATURES } from "@/Config/constants";
-import { ROUTES } from "@/Config/routes";
-import type { User } from "@/Features/auth/types/auth.types";
+import { SidebarFooter } from "@/Components/Layout/Footer";
+import { FEATURES } from "@/Config/Constants";
+import { ROUTES } from "@/Config/Routes";
+import type { User } from "@/Features/Auth/Types/Auth.types";
 import styles from "./Sidebar.module.css";
 
 interface NavItem {

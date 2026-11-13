@@ -1,5 +1,5 @@
-import type { Conversation } from "../../types/message.types";
-import styles from "../../pages/ConversationsPage.module.css";
+import type { Conversation } from "../../Types/Message.types";
+import styles from "../../Pages/ConversationsPage.module.css";
 
 export function ConversationList({
   conversations,

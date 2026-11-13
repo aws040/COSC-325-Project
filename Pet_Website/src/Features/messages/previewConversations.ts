@@ -1,4 +1,4 @@
-import type { Conversation } from "./types/message.types";
+import type { Conversation } from "./Types/Message.types";
 
 // Fictional UI preview only. Never merged with an account's conversations or submitted.
 export const previewConversations: Conversation[] = [

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { ArrowUpRight, PawPrint } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Card } from "@/components/ui/card";
-import { ROUTES } from "@/Config/routes";
-import { describeAge } from "@/lib/utils/petFormat";
-import { PET_CATEGORY_LABELS, type Pet } from "../../types/pet.types";
+import { Card } from "@/Components/UI/Card";
+import { ROUTES } from "@/Config/Routes";
+import { describeAge } from "@/Lib/Utils/PetFormat";
+import { PET_CATEGORY_LABELS, type Pet } from "../../Types/Pet.types";
 import styles from "./PetCard.module.css";
 
 export function PetPhoto({

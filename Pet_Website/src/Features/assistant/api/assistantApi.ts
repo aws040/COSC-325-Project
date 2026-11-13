@@ -1,10 +1,10 @@
-import { apiClient } from "@/lib/api/clients";
-import { ENDPOINTS } from "@/lib/api/endpoints";
+import { apiClient } from "@/Lib/Api/Clients";
+import { ENDPOINTS } from "@/Lib/Api/Endpoints";
 import type {
   AskRequest,
   AskResponse,
   AssistantStatus,
-} from "@/Features/assistant/types/assistant.types";
+} from "@/Features/Assistant/Types/Assistant.types";
 
 export const getAssistantStatus = (signal?: AbortSignal) =>
   apiClient.get<AssistantStatus>(ENDPOINTS.assistant.status, undefined, signal);

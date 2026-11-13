@@ -1,8 +1,8 @@
-import { ApiError } from "@/lib/api/clients";
-import { describeAge } from "@/lib/utils/petFormat";
-import type { HistoryEntry } from "@/Features/health-history/types/history.types";
+import { ApiError } from "@/Lib/Api/Clients";
+import { describeAge } from "@/Lib/Utils/PetFormat";
+import type { HistoryEntry } from "@/Features/HealthHistory/Types/History.types";
 
-// Re-exported so existing imports keep working; the code now lives in lib/utils/petFormat.ts.
+// Re-exported so existing imports keep working; the code now lives in lib/utils/PetFormat.ts.
 export { describeAge };
 
 /** "2026-06-18" -> "June 18, 2026". Built from the parts so time zones can't shift the day. */

@@ -6,16 +6,16 @@ import {
   type InputHTMLAttributes,
 } from "react";
 import { Camera, Check, Sprout } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge, Card, CardHeading } from "@/components/ui/card";
-import { ApiError } from "@/lib/api/clients";
-import { todayISO } from "@/Features/health-history/historyFormat";
+import { Button } from "@/Components/UI/Button";
+import { Badge, Card, CardHeading } from "@/Components/UI/Card";
+import { ApiError } from "@/Lib/Api/Clients";
+import { todayISO } from "@/Features/HealthHistory/HistoryFormat";
 import {
   createPet,
   listVeterinarians,
   updatePet,
   uploadPetPhoto,
-} from "../../api/petsApi";
+} from "../../Api/PetsApi";
 import {
   PET_CATEGORIES,
   PET_CATEGORY_LABELS,
@@ -24,9 +24,9 @@ import {
   type PetCategory,
   type Sex,
   type VetBrief,
-} from "../../types/pet.types";
+} from "../../Types/Pet.types";
 import { PetPhoto } from "../PetCard";
-import pageStyles from "../../pages/PetsPage.module.css";
+import pageStyles from "../../Pages/PetsPage.module.css";
 import styles from "./PetForm.module.css";
 
 type Values = {

@@ -1,4 +1,4 @@
-import type { Message } from "../../types/message.types";
+import type { Message } from "../../Types/Message.types";
 import styles from "./MessageBubble.module.css";
 
 export function MessageBubble({

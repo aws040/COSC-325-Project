@@ -4,14 +4,14 @@ import {
   deleteHistoryEntry,
   listHistory,
   updateHistoryEntry,
-} from "@/Features/health-history/api/historyApi";
+} from "@/Features/HealthHistory/Api/HistoryApi";
 import type {
   EntryType,
   HistoryCreate,
   HistoryEntry,
   HistoryUpdate,
-} from "@/Features/health-history/types/history.types";
-import type { Page } from "@/Shared/types/api.types";
+} from "@/Features/HealthHistory/Types/History.types";
+import type { Page } from "@/Shared/Types/Api.types";
 
 interface UseHistoryParams {
   petId: number;

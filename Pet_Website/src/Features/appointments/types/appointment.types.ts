@@ -1,4 +1,4 @@
-import type { Pet, VetBrief } from "@/Features/pets/types/pet.types";
+import type { Pet, VetBrief } from "@/Features/Pets/Types/Pet.types";
 
 /** Display contract for the appointment card; scheduling API is still to be built. */
 export interface Appointment {

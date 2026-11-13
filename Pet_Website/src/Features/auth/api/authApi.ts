@@ -1,11 +1,11 @@
-import { apiClient } from "@/lib/api/clients";
-import { ENDPOINTS } from "@/lib/api/endpoints";
+import { apiClient } from "@/Lib/Api/Clients";
+import { ENDPOINTS } from "@/Lib/Api/Endpoints";
 import type {
   AuthResponse,
   LoginRequest,
   Profile,
   RegisterRequest,
-} from "@/Features/auth/types/auth.types";
+} from "@/Features/Auth/Types/Auth.types";
 
 export const login = (body: LoginRequest) => apiClient.post<AuthResponse>(ENDPOINTS.auth.login, body);
 

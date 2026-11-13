@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { getPetForHistory } from "@/Features/health-history/api/historyApi";
-import type { Pet } from "@/Features/pets/types/pet.types";
+import { getPetForHistory } from "@/Features/HealthHistory/Api/HistoryApi";
+import type { Pet } from "@/Features/Pets/Types/Pet.types";
 
 /** Loads the pet shown in the history page header. */
 export function usePetSummary(petId: number) {

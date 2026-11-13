@@ -1,16 +1,16 @@
-import { API_BASE_URL } from "@/Config/env";
-import { apiClient, ApiError } from "@/lib/api/clients";
-import { ENDPOINTS } from "@/lib/api/endpoints";
-import { getAuthToken } from "@/lib/api/token";
-import { notifyUnauthorized } from "@/lib/api/interceptors";
-import type { Page, ApiErrorBody } from "@/Shared/types/api.types";
+import { API_BASE_URL } from "@/Config/Env";
+import { apiClient, ApiError } from "@/Lib/Api/Clients";
+import { ENDPOINTS } from "@/Lib/Api/Endpoints";
+import { getAuthToken } from "@/Lib/Api/Token";
+import { notifyUnauthorized } from "@/Lib/Api/Interceptors";
+import type { Page, ApiErrorBody } from "@/Shared/Types/Api.types";
 import type {
   Pet,
   PetCreate,
   PetUpdate,
   PetListParams,
   VetBrief,
-} from "../types/pet.types";
+} from "../Types/Pet.types";
 
 export const listPets = (params: PetListParams = {}, signal?: AbortSignal) =>
   apiClient.get<Page<Pet>>(ENDPOINTS.pets, params, signal);

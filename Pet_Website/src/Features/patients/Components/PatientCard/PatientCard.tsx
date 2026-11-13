@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { getButtonClassName } from "@/components/ui/button";
-import { ROUTES } from "@/Config/routes";
-import { PET_CATEGORY_LABELS } from "@/Features/pets/types/pet.types";
-import type { Pet } from "@/Features/pets/types/pet.types";
-import { describeAge, describeSex } from "@/lib/utils/petFormat";
+import { getButtonClassName } from "@/Components/UI/Button";
+import { ROUTES } from "@/Config/Routes";
+import { PET_CATEGORY_LABELS } from "@/Features/Pets/Types/Pet.types";
+import type { Pet } from "@/Features/Pets/Types/Pet.types";
+import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
 import styles from "./PatientCard.module.css";
 
 /** One patient in the veterinarian's list. Shows what a vet checks first: allergies and medication. */

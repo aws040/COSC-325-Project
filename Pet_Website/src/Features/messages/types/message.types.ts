@@ -1,4 +1,4 @@
-import type { Pet, VetBrief } from "@/Features/pets/types/pet.types";
+import type { Pet, VetBrief } from "@/Features/Pets/Types/Pet.types";
 
 export interface Message {
   id: number;

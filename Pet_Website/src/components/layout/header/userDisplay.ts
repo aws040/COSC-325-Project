@@ -1,4 +1,4 @@
-import type { User } from "@/Features/auth/types/auth.types";
+import type { User } from "@/Features/Auth/Types/Auth.types";
 
 type NameParts = Pick<User, "first_name" | "last_name">;
 

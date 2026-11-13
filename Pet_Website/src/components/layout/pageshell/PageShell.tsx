@@ -5,10 +5,10 @@ import {
   useLocation,
   useMatches,
 } from "react-router-dom";
-import { Header } from "@/components/layout/header";
-import { Sidebar } from "@/components/layout/sidebar";
-import type { RouteHandle } from "@/Config/routes";
-import type { User } from "@/Features/auth/types/auth.types";
+import { Header } from "@/Components/Layout/Header";
+import { Sidebar } from "@/Components/Layout/Sidebar";
+import type { RouteHandle } from "@/Config/Routes";
+import type { User } from "@/Features/Auth/Types/Auth.types";
 import styles from "./PageShell.module.css";
 import { PageShellContext } from "./PageShellContext";
 

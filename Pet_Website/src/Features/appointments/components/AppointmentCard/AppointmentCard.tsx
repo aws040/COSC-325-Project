@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { ClipboardList } from "lucide-react";
-import { Badge, Card } from "@/components/ui/card";
-import { PetPhoto } from "@/Features/pets/components/PetCard";
-import { VeterinarianIdentity } from "@/Features/care-team/components/VeterinarianCard/VeterinarianCard";
-import type { Appointment } from "../../types/appointment.types";
+import { Badge, Card } from "@/Components/UI/Card";
+import { PetPhoto } from "@/Features/Pets/Components/PetCard";
+import { VeterinarianIdentity } from "@/Features/CareTeam/Components/VeterinarianCard/VeterinarianCard";
+import type { Appointment } from "../../Types/Appointment.types";
 import styles from "./AppointmentCard.module.css";
 
 /** Actions are supplied by the consuming page so a card never renders a dead button. */

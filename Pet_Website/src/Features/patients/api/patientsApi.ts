@@ -1,7 +1,7 @@
-import { apiClient } from "@/lib/api/clients";
-import { ENDPOINTS } from "@/lib/api/endpoints";
-import type { Pet } from "@/Features/pets/types/pet.types";
-import type { Page } from "@/Shared/types/api.types";
+import { apiClient } from "@/Lib/Api/Clients";
+import { ENDPOINTS } from "@/Lib/Api/Endpoints";
+import type { Pet } from "@/Features/Pets/Types/Pet.types";
+import type { Page } from "@/Shared/Types/Api.types";
 
 /** Pets whose owners picked the logged-in veterinarian as their vet. */
 export function listPatients(params: { page?: number; limit?: number } = {}, signal?: AbortSignal) {

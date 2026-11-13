@@ -1,24 +1,24 @@
 import { useEffect, useState } from "react";
 import { ClipboardCheck, Info, Pencil } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { EmptyState } from "@/components/feedback/emptystate";
-import { usePageTitle } from "@/components/layout/pageshell";
-import { Button, getButtonClassName } from "@/components/ui/button";
-import { Badge, Card, CardHeading } from "@/components/ui/card";
-import { ROUTES } from "@/Config/routes";
-import { listHistory } from "@/Features/health-history/api/historyApi";
+import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { usePageTitle } from "@/Components/Layout/PageShell";
+import { Button, getButtonClassName } from "@/Components/UI/Button";
+import { Badge, Card, CardHeading } from "@/Components/UI/Card";
+import { ROUTES } from "@/Config/Routes";
+import { listHistory } from "@/Features/HealthHistory/Api/HistoryApi";
 import {
   describeAuthor,
   formatEntryDate,
-} from "@/Features/health-history/historyFormat";
-import type { HistoryEntry } from "@/Features/health-history/types/history.types";
-import { VeterinarianCard } from "@/Features/care-team/components/VeterinarianCard/VeterinarianCard";
-import { describeAge, describeSex } from "@/lib/utils/petFormat";
-import { PetPhoto } from "../components/PetCard";
-import { PetTabs } from "../components/PetTabs";
-import { PetForm } from "../components/PetForm/PetForm";
-import { usePet } from "../hooks/usePets";
-import { PET_CATEGORY_LABELS } from "../types/pet.types";
+} from "@/Features/HealthHistory/HistoryFormat";
+import type { HistoryEntry } from "@/Features/HealthHistory/Types/History.types";
+import { VeterinarianCard } from "@/Features/CareTeam/Components/VeterinarianCard/VeterinarianCard";
+import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
+import { PetPhoto } from "../Components/PetCard";
+import { PetTabs } from "../Components/PetTabs";
+import { PetForm } from "../Components/PetForm/PetForm";
+import { usePet } from "../Hooks/UsePets";
+import { PET_CATEGORY_LABELS } from "../Types/Pet.types";
 import styles from "./PetsPage.module.css";
 
 export default function PetProfilePage() {

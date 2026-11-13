@@ -1,21 +1,21 @@
 import { Link, Navigate, createBrowserRouter, useLocation } from "react-router-dom";
-import { EmptyState } from "@/components/feedback/emptystate";
-import { PageShell } from "@/components/layout/pageshell";
-import { Button, getButtonClassName } from "@/components/ui/button";
-import { ROUTES } from "@/Config/routes";
-import type { RouteHandle } from "@/Config/routes";
-import AppointmentsPage from "@/Features/appointments/pages/AppointmentsPage";
-import ScheduleAppointmentPage from "@/Features/appointments/pages/ScheduleAppointmentPage";
-import AssistantPage from "@/Features/assistant/pages/AssistantPage";
-import { useAuth } from "@/Features/auth/hooks/useAuth";
-import SigninPage from "@/Features/auth/pages/Signinpage";
-import HealthHistoryPage from "@/Features/health-history/pages/HealthHistoryPage";
-import ConversationsPage from "@/Features/messages/pages/ConversationsPage";
-import OverviewPage from "@/Features/overview/pages/OverviewPage";
-import PatientsPage from "@/Features/patients/pages/PatientsPage";
-import AddPetPage from "@/Features/pets/pages/AddPetPage";
-import PetProfilePage from "@/Features/pets/pages/PetProfilePage";
-import PetsOverviewPage from "@/Features/pets/pages/PetsOverviewPage";
+import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { PageShell } from "@/Components/Layout/PageShell";
+import { Button, getButtonClassName } from "@/Components/UI/Button";
+import { ROUTES } from "@/Config/Routes";
+import type { RouteHandle } from "@/Config/Routes";
+import AppointmentsPage from "@/Features/Appointments/Pages/AppointmentsPage";
+import ScheduleAppointmentPage from "@/Features/Appointments/Pages/ScheduleAppointmentPage";
+import AssistantPage from "@/Features/Assistant/Pages/AssistantPage";
+import { useAuth } from "@/Features/Auth/Hooks/UseAuth";
+import SignInPage from "@/Features/Auth/Pages/SignInPage";
+import HealthHistoryPage from "@/Features/HealthHistory/Pages/HealthHistoryPage";
+import ConversationsPage from "@/Features/Messages/Pages/ConversationsPage";
+import OverviewPage from "@/Features/Overview/Pages/OverviewPage";
+import PatientsPage from "@/Features/Patients/Pages/PatientsPage";
+import AddPetPage from "@/Features/Pets/Pages/AddPetPage";
+import PetProfilePage from "@/Features/Pets/Pages/PetProfilePage";
+import PetsOverviewPage from "@/Features/Pets/Pages/PetsOverviewPage";
 
 /** Everything except sign-in needs a logged-in user; everyone else is sent to sign-in. */
 function RequireAuth() {
@@ -55,11 +55,11 @@ function NotFound() {
 
 /**
  * The route tree. `handle.crumb` is the label shown in the header; pages that know
- * more (like a pet's name) can override it with usePageTitle().
+ * more (like a pet's name) can override it with UsePageTitle().
  * Paths below are relative to their parent, so "new" here means /pets/new.
  */
 export const router = createBrowserRouter([
-  { path: ROUTES.signIn, element: <SigninPage /> },
+  { path: ROUTES.signIn, element: <SignInPage /> },
   {
     element: <RequireAuth />,
     children: [

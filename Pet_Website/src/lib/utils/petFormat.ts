@@ -1,4 +1,4 @@
-import type { Age } from "@/Features/pets/types/pet.types";
+import type { Age } from "@/Features/Pets/Types/Pet.types";
 
 /** { years: 3, months: 7 } -> "3 years old". Under a year -> "7 months old". */
 export function describeAge(age: Age | null): string | null {

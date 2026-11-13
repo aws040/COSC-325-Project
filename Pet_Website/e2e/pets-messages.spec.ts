@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import type { Pet } from "../src/Features/pets/types/pet.types";
-import { previewConversations } from "../src/Features/messages/previewConversations";
+import type { Pet } from "../src/Features/Pets/Types/Pet.types";
+import { previewConversations } from "../src/Features/Messages/PreviewConversations";
 
 const juniper: Pet = {
   id: 1,

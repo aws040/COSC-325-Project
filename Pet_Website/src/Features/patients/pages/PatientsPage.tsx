@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { EmptyState } from "@/components/feedback/emptystate";
-import { Button, getButtonClassName } from "@/components/ui/button";
-import { ROUTES } from "@/Config/routes";
-import { useAuth } from "@/Features/auth/hooks/useAuth";
-import { describeError } from "@/Features/health-history/historyFormat";
-import { PatientCard } from "@/Features/patients/Components/PatientCard";
-import { usePatients } from "@/Features/patients/hooks/usePatients";
+import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { Button, getButtonClassName } from "@/Components/UI/Button";
+import { ROUTES } from "@/Config/Routes";
+import { useAuth } from "@/Features/Auth/Hooks/UseAuth";
+import { describeError } from "@/Features/HealthHistory/HistoryFormat";
+import { PatientCard } from "@/Features/Patients/Components/PatientCard";
+import { usePatients } from "@/Features/Patients/Hooks/UsePatients";
 import styles from "./PatientsPage.module.css";
 
 const PAGE_SIZE = 12;

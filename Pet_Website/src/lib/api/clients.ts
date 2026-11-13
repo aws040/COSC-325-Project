@@ -1,7 +1,7 @@
-import { API_BASE_URL } from "@/Config/env";
-import type { ApiErrorBody } from "@/Shared/types/api.types";
-import { notifyUnauthorized } from "./interceptors";
-import { getAuthToken } from "./token";
+import { API_BASE_URL } from "@/Config/Env";
+import type { ApiErrorBody } from "@/Shared/Types/Api.types";
+import { notifyUnauthorized } from "./Interceptors";
+import { getAuthToken } from "./Token";
 
 /** Thrown for every failed request. For validation errors, `fields` holds a message per field. */
 export class ApiError extends Error {

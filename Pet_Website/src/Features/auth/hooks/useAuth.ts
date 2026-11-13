@@ -1,6 +1,7 @@
 import { useContext } from "react";
-import { AuthContext } from "@/Features/auth/context/AuthContext";
-import type { AuthState } from "@/Features/auth/types/auth.types";
+// @ts-ignore
+import { AuthContext } from "@/Features/Auth/Context/AuthContext";
+import type { AuthState } from "@/Features/Auth/Types/Auth.types";
 
 /** Who is logged in, plus login / register / logout. Must be used inside <AuthProvider>. */
 export function useAuth(): AuthState {

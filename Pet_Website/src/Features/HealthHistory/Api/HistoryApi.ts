@@ -1,13 +1,13 @@
-import { apiClient } from "@/lib/api/clients";
-import { ENDPOINTS } from "@/lib/api/endpoints";
+import { apiClient } from "@/Lib/Api/Clients";
+import { ENDPOINTS } from "@/Lib/Api/Endpoints";
 import type {
   HistoryCreate,
   HistoryEntry,
   HistoryListParams,
   HistoryUpdate,
-} from "@/Features/health-history/types/history.types";
-import type { Pet } from "@/Features/pets/types/pet.types";
-import type { Page } from "@/Shared/types/api.types";
+} from "@/Features/HealthHistory/Types/History.types";
+import type { Pet } from "@/Features/Pets/Types/Pet.types";
+import type { Page } from "@/Shared/Types/Api.types";
 
 export function listHistory(petId: number, params: HistoryListParams = {}, signal?: AbortSignal) {
   return apiClient.get<Page<HistoryEntry>>(ENDPOINTS.petHistory(petId), params, signal);

@@ -1,25 +1,25 @@
 import { Info, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { EmptyState } from "@/components/feedback/emptystate";
-import { usePageTitle } from "@/components/layout/pageshell";
-import { ROUTES } from "@/Config/routes";
-import { HistoryEntryForm } from "@/Features/health-history/components/HistoryEntryForm";
-import { HistoryEntryTile } from "@/Features/health-history/components/HistoryEntryTile";
-import buttons from "@/Features/health-history/components/historyButtons.module.css";
-import { describeError } from "@/Features/health-history/historyFormat";
-import { useHistory } from "@/Features/health-history/hooks/useHistory";
-import { usePetSummary } from "@/Features/health-history/hooks/usePetSummary";
-import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from "@/Features/health-history/types/history.types";
+import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { usePageTitle } from "@/Components/Layout/PageShell";
+import { ROUTES } from "@/Config/Routes";
+import { HistoryEntryForm } from "@/Features/HealthHistory/Components/HistoryEntryForm";
+import { HistoryEntryTile } from "@/Features/HealthHistory/Components/HistoryEntryTile";
+import buttons from "@/Features/HealthHistory/Components/HistoryButtons.module.css";
+import { describeError } from "@/Features/HealthHistory/HistoryFormat";
+import { useHistory } from "@/Features/HealthHistory/Hooks/UseHistory";
+import { usePetSummary } from "@/Features/HealthHistory/Hooks/UsePetSummary";
+import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from "@/Features/HealthHistory/Types/History.types";
 import type {
   EntryType,
   HistoryCreate,
   HistoryEntry,
-} from "@/Features/health-history/types/history.types";
-import { PetTabs } from "@/Features/pets/components/PetTabs";
-import { PET_CATEGORY_LABELS } from "@/Features/pets/types/pet.types";
-import type { Pet } from "@/Features/pets/types/pet.types";
-import { describeAge, describeSex } from "@/lib/utils/petFormat";
+} from "@/Features/HealthHistory/Types/History.types";
+import { PetTabs } from "@/Features/Pets/Components/PetTabs";
+import { PET_CATEGORY_LABELS } from "@/Features/Pets/Types/Pet.types";
+import type { Pet } from "@/Features/Pets/Types/Pet.types";
+import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
 import styles from "./HealthHistoryPage.module.css";
 
 const PAGE_SIZE = 10;

@@ -1,4 +1,4 @@
 import { createContext } from "react";
-import type { AuthState } from "@/Features/auth/types/auth.types";
+import type { AuthState } from "@/Features/Auth/Types/Auth.types";
 
 export const AuthContext = createContext<AuthState | null>(null);

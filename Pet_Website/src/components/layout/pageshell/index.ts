@@ -1,2 +1,2 @@
 export { PageShell } from "./PageShell";
-export { usePageTitle } from "./usePageTitle";
+export { usePageTitle } from "./UsePageTitle";

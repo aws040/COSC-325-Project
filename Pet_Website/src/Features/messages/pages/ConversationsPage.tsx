@@ -9,18 +9,18 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Button, getButtonClassName } from "@/components/ui/button";
-import { Badge, Card } from "@/components/ui/card";
-import { ROUTES } from "@/Config/routes";
-import { PetPhoto } from "@/Features/pets/components/PetCard";
-import { PET_CATEGORY_LABELS } from "@/Features/pets/types/pet.types";
-import { VeterinarianIdentity } from "@/Features/care-team/components/VeterinarianCard/VeterinarianCard";
-import { describeAge, describeSex } from "@/lib/utils/petFormat";
-import { ConversationList } from "../components/ConversationList/ConversationList";
-import { MessageBubble } from "../components/MessageBubble/MessageBubble";
-import { useConversations } from "../hooks/useConversations";
-import { previewConversations } from "../previewConversations";
-import type { Conversation } from "../types/message.types";
+import { Button, getButtonClassName } from "@/Components/UI/Button";
+import { Badge, Card } from "@/Components/UI/Card";
+import { ROUTES } from "@/Config/Routes";
+import { PetPhoto } from "@/Features/Pets/Components/PetCard";
+import { PET_CATEGORY_LABELS } from "@/Features/Pets/Types/Pet.types";
+import { VeterinarianIdentity } from "@/Features/CareTeam/Components/VeterinarianCard/VeterinarianCard";
+import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
+import { ConversationList } from "../Components/ConversationList/ConversationList";
+import { MessageBubble } from "../Components/MessageBubble/MessageBubble";
+import { useConversations } from "../Hooks/UseConversations";
+import { previewConversations } from "../PreviewConversations";
+import type { Conversation } from "../Types/Message.types";
 import styles from "./ConversationsPage.module.css";
 
 export default function ConversationsPage() {

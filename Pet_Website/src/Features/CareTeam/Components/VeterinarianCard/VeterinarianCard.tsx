@@ -1,9 +1,9 @@
 import { MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Card, CardHeading } from "@/components/ui/card";
-import { getButtonClassName } from "@/components/ui/button";
-import type { VetBrief } from "@/Features/pets/types/pet.types";
-import { ROUTES } from "@/Config/routes";
+import { Card, CardHeading } from "@/Components/UI/Card";
+import { getButtonClassName } from "@/Components/UI/Button";
+import type { VetBrief } from "@/Features/Pets/Types/Pet.types";
+import { ROUTES } from "@/Config/Routes";
 import styles from "./VeterinarianCard.module.css";
 
 export function VeterinarianIdentity({ vet }: { vet: VetBrief }) {

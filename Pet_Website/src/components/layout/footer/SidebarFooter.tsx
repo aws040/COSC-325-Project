@@ -1,5 +1,5 @@
 import { HeartHandshake } from "lucide-react";
-import type { User } from "@/Features/auth/types/auth.types";
+import type { User } from "@/Features/Auth/Types/Auth.types";
 import styles from "./SidebarFooter.module.css";
 
 /** Bottom of the sidebar: the tagline card and whose account this is (a household, or a vet). */

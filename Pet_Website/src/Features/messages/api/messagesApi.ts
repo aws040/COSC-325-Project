@@ -1,5 +1,5 @@
-import { apiClient } from "@/lib/api/clients";
-import type { Conversation, Message } from "../types/message.types";
+import { apiClient } from "@/Lib/Api/Clients";
+import type { Conversation, Message } from "@/Features/Messages/Types/Message.types";
 
 // Proposed integration contract; the current Python backend does not expose these routes.
 // The page treats 404/501/503 as unavailable and never reports a draft as delivered.

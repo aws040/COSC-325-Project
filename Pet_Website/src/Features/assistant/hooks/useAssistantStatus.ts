@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { getAssistantStatus } from "@/Features/assistant/api/assistantApi";
-import type { AssistantStatus } from "@/Features/assistant/types/assistant.types";
+import { getAssistantStatus } from "@/Features/Assistant/Api/AssistantApi";
+import type { AssistantStatus } from "@/Features/Assistant/Types/Assistant.types";
 
 /** Is the assistant switched on in the backend? */
 export function useAssistantStatus() {

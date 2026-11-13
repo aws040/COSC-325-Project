@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { HeartHandshake, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
-import { EmptyState } from "@/components/feedback/emptystate";
-import { Button, getButtonClassName } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ROUTES } from "@/Config/routes";
-import { PetCard } from "../components/PetCard";
-import { usePets } from "../hooks/usePets";
+import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { Button, getButtonClassName } from "@/Components/UI/Button";
+import { Card } from "@/Components/UI/Card";
+import { ROUTES } from "@/Config/Routes";
+import { PetCard } from "../Components/PetCard";
+import { usePets } from "../Hooks/UsePets";
 import {
   PET_CATEGORIES,
   PET_CATEGORY_LABELS,
   type PetCategory,
-} from "../types/pet.types";
+} from "../Types/Pet.types";
 import styles from "./PetsPage.module.css";
 
 export default function PetsOverviewPage() {

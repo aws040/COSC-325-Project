@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { ROUTES } from "@/Config/routes";
+import { ROUTES } from "@/Config/Routes";
 import styles from "./PetTabs.module.css";
 
 /** The tab row under a pet's name. The design also has an "Appointments" tab; add a NavLink

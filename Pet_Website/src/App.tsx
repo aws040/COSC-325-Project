@@ -1,5 +1,5 @@
 import { RouterProvider } from "react-router-dom";
-import { AuthProvider } from "@/Features/auth/context/AuthProvider";
+import { AuthProvider } from "@/Features/Auth/Context/AuthProvider";
 import { router } from "@/Routes";
 
 export default function App() {
