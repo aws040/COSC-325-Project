@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ClipboardList } from "lucide-react";
 import { Badge, Card } from "@/Components/UI/Card";
 import { PetPhoto } from "@/Features/Pets/Components/PetCard";
-import { VeterinarianIdentity } from "@/Features/CareTeam/Components/VeterinarianCard/VeterinarianCard";
+import { VeterinarianIdentity } from "@/Features/CareTeam/Pages/CareTeamPage";
 import type { Appointment } from "../../Types/Appointment.types";
 import styles from "./AppointmentCard.module.css";
 

@@ -12,7 +12,7 @@ import {
   formatEntryDate,
 } from "@/Features/HealthHistory/HistoryFormat";
 import type { HistoryEntry } from "@/Features/HealthHistory/Types/History.types";
-import { VeterinarianCard } from "@/Features/CareTeam/Components/VeterinarianCard/VeterinarianCard";
+import { CareTeamPage } from "@/Features/CareTeam/Pages/CareTeamPage";
 import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
 import { PetPhoto } from "../Components/PetCard";
 import { PetTabs } from "../Components/PetTabs";
@@ -214,7 +214,7 @@ function Profile({ id }: { id: number }) {
         </div>
         <aside className={styles.stack}>
           {pet.veterinarian ? (
-            <VeterinarianCard
+            <CareTeamPage
               vet={pet.veterinarian}
               petName={pet.name}
               petId={id}

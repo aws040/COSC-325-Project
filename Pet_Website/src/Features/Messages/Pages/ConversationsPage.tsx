@@ -14,7 +14,7 @@ import { Badge, Card } from "@/Components/UI/Card";
 import { ROUTES } from "@/Config/Routes";
 import { PetPhoto } from "@/Features/Pets/Components/PetCard";
 import { PET_CATEGORY_LABELS } from "@/Features/Pets/Types/Pet.types";
-import { VeterinarianIdentity } from "@/Features/CareTeam/Components/VeterinarianCard/VeterinarianCard";
+import { VeterinarianIdentity } from "@/Features/CareTeam/Pages/CareTeamPage";
 import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
 import { ConversationList } from "../Components/ConversationList/ConversationList";
 import { MessageBubble } from "../Components/MessageBubble/MessageBubble";

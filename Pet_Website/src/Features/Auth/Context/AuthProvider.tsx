@@ -61,17 +61,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reloadKey]);
 
   const login = useCallback(async (credentials: LoginRequest) => {
-    const result = await authApi.login(credentials);
-    setAuthToken(result.token);
-    setError(null);
-    setUser(result.user);
+    try {
+      const result = await authApi.login(credentials);
+      setAuthToken(result.token);
+      setError(null);
+      setUser(result.user);
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error("Something went wrong."));
+    }
   }, []);
 
   const register = useCallback(async (details: RegisterRequest) => {
-    const result = await authApi.register(details);
-    setAuthToken(result.token);
-    setError(null);
-    setUser(result.user);
+    try {
+      const result = await authApi.register(details);
+      setAuthToken(result.token);
+      setError(null);
+      setUser(result.user);
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error("Something went wrong."));
+    }
   }, []);
 
   const logout = useCallback(() => {

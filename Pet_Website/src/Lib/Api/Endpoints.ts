@@ -18,4 +18,6 @@ export const ENDPOINTS = {
     status: "/assistant/status",
     ask: "/assistant/ask",
   },
+  appointments: "/appointments",
+  appointment: (appointmentId: number | string) => `/appointments/${appointmentId}`,
 } as const;

@@ -19,11 +19,11 @@ All pet data remains owned and authorized by the backend. No sample pets are ins
 | Card, CardHeading, Badge | `src/components/ui/card` | White/tinted sections, headings, actions, status labels |
 | PetCard, PetPhoto | `src/Features/pets/components/PetCard` | Profile link, pet summary, uploaded photo with fallback |
 | PetForm | `src/Features/pets/components/PetForm` | Add/edit fields, photo preview, care-team selection |
-| VeterinarianCard, VeterinarianIdentity | `src/Features/care-team/components/VeterinarianCard` | Vet identity, clinic/specialty, linked pet conversation |
-| AppointmentCard | `src/Features/appointments/components/AppointmentCard` | Date, time zone, pet, vet, status, notes, caller-supplied actions |
+| CareTeamPage, VeterinarianIdentity | `src/Features/care-team/components/VeterinarianCard` | Vet identity, clinic/specialty, linked pet conversation |
+| AppointmentsPage | `src/Features/appointments/components/AppointmentCard` | Date, time zone, pet, vet, status, notes, caller-supplied actions |
 | ConversationList, MessageBubble | `src/Features/messages/components` | Conversation selection and incoming/outgoing messages |
 
-`AppointmentCard` is ready for the appointments-page owner to use; the existing appointments and scheduling pages remain placeholders. Its display contract is `Appointment` in `src/Features/appointments/types/appointment.types.ts`. Dates are formatted in the appointment's explicit IANA `time_zone`, and action controls are supplied by the consuming page.
+`AppointmentsPage` is ready for the appointments-page owner to use; the existing appointments and scheduling pages remain placeholders. Its display contract is `Appointment` in `src/Features/appointments/types/appointment.types.ts`. Dates are formatted in the appointment's explicit IANA `time_zone`, and action controls are supplied by the consuming page.
 
 ## Messaging handoff: proposed contract, not existing endpoints
 

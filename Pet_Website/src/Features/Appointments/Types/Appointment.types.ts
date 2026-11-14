@@ -1,6 +1,6 @@
 import type { Pet, VetBrief } from "@/Features/Pets/Types/Pet.types";
 
-/** Display contract for the appointment card; scheduling API is still to be built. */
+/** Display contract for the appointment card. */
 export interface Appointment {
   id: number;
   title: string;
@@ -12,4 +12,11 @@ export interface Appointment {
   notes: string | null;
   pet: Pick<Pet, "id" | "name" | "species" | "breed" | "photo_url">;
   veterinarian: VetBrief;
+}
+
+/** Query parameters for listing appointments. */
+export interface AppointmentListParams {
+  page?: number;
+  limit?: number;
+  status?: "confirmed" | "pending" | "cancelled" | "completed";
 }
