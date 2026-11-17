@@ -37,6 +37,3 @@ Pet_Website/test-results/
 Pet_Website/playwright-report/
 .env
 Pet_Website/node_modules/
-Pet_Website/start.sh
-Pet_Website/Dockerfile
-Pet_Website/.dockerignore
