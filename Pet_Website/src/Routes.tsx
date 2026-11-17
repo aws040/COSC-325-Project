@@ -1,5 +1,5 @@
 import { Link, Navigate, createBrowserRouter, useLocation, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import {useEffect, useState} from "react";
 import { EmptyState } from "@/Components/Feedback/EmptyState";
 import { PageShell } from "@/Components/Layout/PageShell";
 import { Button, getButtonClassName } from "@/Components/UI/Button";
@@ -9,7 +9,14 @@ import AppointmentsPage from "@/Features/Appointments/Pages/AppointmentsPage";
 import ScheduleAppointmentPage from "@/Features/Appointments/Pages/ScheduleAppointmentPage";
 import AssistantPage from "@/Features/Assistant/Pages/AssistantPage";
 import { useAuth } from "@/Features/Auth/Hooks/UseAuth";
+import { describeAuthError } from "@/Features/Auth/AuthErrors";
+import { mapServerFields } from "@/Features/Auth/AuthValidation";
+import type { RegisterFormErrors } from "@/Features/Auth/AuthValidation";
+import { useRedirectWhenSignedIn } from "@/Features/Auth/Hooks/UseRedirectWhenSignedIn";
+import { RegisterPage } from "@/Features/Auth/Pages/RegisterPage";
 import {SignInPage} from "@/Features/Auth/Pages/SignInPage";
+import type { SigninCredentials } from "@/Features/Auth/Pages/SignInPage";
+import type { RegisterRequest } from "@/Features/Auth/Types/Auth.types";
 import HealthHistoryPage from "@/Features/HealthHistory/Pages/HealthHistoryPage";
 import ConversationsPage from "@/Features/Messages/Pages/ConversationsPage";
 import OverviewPage from "@/Features/Overview/Pages/OverviewPage";
@@ -19,25 +26,47 @@ import PetProfilePage from "@/Features/Pets/Pages/PetProfilePage";
 import PetsOverviewPage from "@/Features/Pets/Pages/PetsOverviewPage";
 
 function SignInRoute() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { user, login, isLoading, error } = useAuth();
+  const { login } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useRedirectWhenSignedIn();
 
-  // Redirect after login succeeds — use useEffect to avoid updating Router during render.
-  useEffect(() => {
-    if (user) {
-      const from = (location.state as { from?: string } | null)?.from ?? ROUTES.overview;
-      navigate(from, { replace: true });
+  async function handleSubmit(credentials: SigninCredentials) {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await login(credentials); // on success the redirect above takes over, so stay in "submitting"
+    } catch (err) {
+      setError(describeAuthError(err).message);
+      setSubmitting(false);
     }
-  }, [user, navigate, location.state]);
+  }
 
-  return (
-    <SignInPage
-      onSubmit={login}
-      isLoading={isLoading}
-      error={error?.message ?? null}
-    />
-  );
+  return <SignInPage onSubmit={handleSubmit} isLoading={submitting} error={error} />;
+}
+
+function RegisterRoute() {
+  const { register } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<RegisterFormErrors>({});
+  useRedirectWhenSignedIn();
+
+  async function handleSubmit(details: RegisterRequest) {
+    setSubmitting(true);
+    setError(null);
+    setFieldErrors({});
+    try {
+      await register(details);
+    } catch (err) {
+      const info = describeAuthError(err);
+      setError(info.message);
+      setFieldErrors(mapServerFields(info.fields));
+      setSubmitting(false);
+    }
+  }
+
+  return <RegisterPage onSubmit={handleSubmit} isSubmitting={submitting} error={error} fieldErrors={fieldErrors} />;
 }
 
 /** Everything except sign-in needs a logged-in user; everyone else is sent to sign-in. */
@@ -82,8 +111,8 @@ function NotFound() {
  * Paths below are relative to their parent, so "new" here means /pets/new.
  */
 export const router = createBrowserRouter([
-  {
-    path: ROUTES.signIn, element: <SignInRoute /> },
+  { path: ROUTES.signIn, element: <SignInRoute /> },
+  { path: ROUTES.register, element: <RegisterRoute /> },
   {
     element: <RequireAuth />,
     children: [

@@ -45,10 +45,18 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
+const PUBLIC_PATHS = ["/auth/login", "/auth/register"];
+
+function isPublicPath(path: string): boolean {
+  return PUBLIC_PATHS.some((p) => path.startsWith(p));
+}
+
 async function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  const token = getAuthToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (!isPublicPath(path)) {
+    const token = getAuthToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
 
   let body: string | undefined;
   if (options.body !== undefined) {
@@ -73,7 +81,7 @@ async function request<T>(method: string, path: string, options: RequestOptions 
 
   if (!response.ok) {
     const err = (data as Partial<ApiErrorBody> | null)?.error;
-    if (response.status === 401) notifyUnauthorized();
+    if (response.status === 401 && !isPublicPath(path)) notifyUnauthorized();
     throw new ApiError(
       response.status,
       err?.code ?? "ERROR",

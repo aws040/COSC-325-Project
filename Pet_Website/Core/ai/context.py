@@ -28,6 +28,13 @@ CATEGORY_LABELS = {
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _OUR_TAGS = re.compile(r"</?\s*pet_data[^>]*>", re.IGNORECASE)
 
+# Patterns that look like prompt-injection attempts — ignore instructions embedded
+# in user text that try to override the system prompt.
+_PROMPT_INJECTION = re.compile(
+    r"(?i)(ignore|override|disregard|forget|change)\s+(your|these|all)\s+"
+    r"(instructions|rules|prompt|system\s*prompt|directives)",
+)
+
 
 def clean_text(value: Any, limit: int) -> Optional[str]:
     """Free text typed by a person is untrusted. Remove control characters, make sure it can't
@@ -119,3 +126,14 @@ def build_pet_context(
 
     lines.append("</pet_data>")
     return "\n".join(lines)
+
+
+def sanitize_question(question: str) -> str:
+    """Sanitize a user's question before sending it to the AI provider.
+
+    Removes control characters and strips obvious prompt-injection phrases so the
+    model follows the system prompt, not instructions hidden in the question.
+    """
+    text = _CONTROL_CHARS.sub("", question).strip()
+    text = _PROMPT_INJECTION.sub("[redacted]", text)
+    return text

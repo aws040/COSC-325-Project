@@ -395,11 +395,11 @@ Only the pet's **owner** can ask about it (anyone else gets `404`).
 
 | Frontend file | Calls |
 |---|---|
-| `src/Features/auth/api/authApi.ts` | `/auth/*` |
-| `src/Features/pets/api/petsApi.ts` | `/pets`, `/pets/{id}`, `/pets/{id}/photo` |
-| `src/Features/care-team/api/` | `/veterinarians` |
-| `src/Features/health-history/api/` | `/pets/{id}/history`, `/history/{id}` |
-| `src/Features/patients/api/` | `/users/me/patients` |
-| `src/Features/auth/api/authApi.ts` | `/auth/*`, `/users/me` (who owns the stored token) |
-| `src/Features/assistant/api/` | `/assistant/status`, `/assistant/ask` |
-| `src/Lib/api/endpoints.ts` | the base paths above, as constants |
+| `src/features/auth/api/authApi.ts` | `/auth/*` |
+| `src/features/pets/api/petsApi.ts` | `/pets`, `/pets/{id}`, `/pets/{id}/photo` |
+| `src/features/careTeam/api/` | `/veterinarians` |
+| `src/features/healthHistory/api/` | `/pets/{id}/history`, `/history/{id}` |
+| `src/features/patients/api/` | `/users/me/patients` |
+| `src/features/auth/api/authApi.ts` | `/auth/*`, `/users/me` (who owns the stored token) |
+| `src/features/assistant/api/` | `/assistant/status`, `/assistant/ask` |
+| `src/lib/api/endpoints.ts` | the base paths above, as constants |

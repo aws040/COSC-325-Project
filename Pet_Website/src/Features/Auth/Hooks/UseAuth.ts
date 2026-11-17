@@ -1,5 +1,4 @@
 import { useContext } from "react";
-// @ts-ignore
 import { AuthContext } from "@/Features/Auth/Context/AuthContext";
 import type { AuthState } from "@/Features/Auth/Types/Auth.types";
 

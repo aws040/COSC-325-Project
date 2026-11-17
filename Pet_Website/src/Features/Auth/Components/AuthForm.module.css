@@ -1,0 +1,62 @@
+/* Form look shared by the sign-in and register pages. */
+.form { display: flex; flex-direction: column; gap: var(--space-5); }
+
+.errorBanner {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--peach-200);
+  border-radius: var(--radius-md);
+  background: var(--peach-100);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.fieldRow { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+
+.label { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text-primary); }
+.optional { font-weight: var(--weight-regular); color: var(--text-muted); }
+
+.input {
+  width: 100%;
+  padding: 0.75rem var(--space-3);
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+  color: var(--text-primary);
+  transition: border-color var(--ease), box-shadow var(--ease);
+}
+.input::placeholder { color: var(--text-subtle); }
+.input:hover:not(:disabled) { border-color: var(--green-600); }
+.input:focus-visible {
+  outline: none;
+  border-color: var(--green-600);
+  box-shadow: 0 0 0 3px rgba(61, 117, 97, 0.22);
+}
+.input[aria-invalid="true"] { border-color: var(--danger); }
+.input:disabled { background: var(--cream-50); cursor: not-allowed; opacity: 0.7; }
+
+.hint { font-size: var(--text-xs); color: var(--text-muted); }
+.fieldError { font-size: var(--text-xs); color: var(--danger); }
+
+.submitButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.625rem var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--white);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  transition: background-color var(--ease);
+}
+.submitButton:hover:not(:disabled) { background: var(--accent-hover); }
+.submitButton:disabled { opacity: 0.7; cursor: not-allowed; }
+
+.loadingContent { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+@media (max-width: 480px) { .fieldRow { grid-template-columns: 1fr; } }

@@ -1,6 +1,9 @@
 import React, { useState, FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Spinner } from '@/Components/UI/Spinner';
-import styles from './SignInPage.module.css';
+import { ROUTES } from '@/Config/Routes';
+import { AuthLayout } from '@/Features/Auth/Components/AuthLayout';
+import styles from '@/Features/Auth/Components/AuthForm.module.css';
 
 export interface SigninCredentials {
   email: string;
@@ -37,61 +40,67 @@ export const SignInPage: React.FC<SigninFormProps> = ({
   const displayError = validationError || error;
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      {displayError && (
-        <div className={styles.errorBanner} role="alert">
-          {displayError}
-        </div>
-      )}
-
-      <div className={styles.field}>
-        <label htmlFor="signin-email" className={styles.label}>
-          Email
-        </label>
-        <input
-          id="signin-email"
-          type="email"
-          autoComplete="email"
-          className={styles.input}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
-          disabled={isLoading}
-          required
-        />
-      </div>
-
-      <div className={styles.field}>
-        <label htmlFor="signin-password" className={styles.label}>
-          Password
-        </label>
-        <input
-          id="signin-password"
-          type="password"
-          autoComplete="current-password"
-          className={styles.input}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="••••••••"
-          disabled={isLoading}
-          required
-        />
-      </div>
-
-      <button
-        type="submit"
-        className={styles.submitButton}
-        disabled={isLoading}
-      >
-        {isLoading ? (
-          <span className={styles.loadingContent}>
-            <Spinner size="sm" label="Signing in" />
-            <span>Signing in...</span>
-          </span>
-        ) : (
-          'Sign In'
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to see your pets, appointments and messages."
+      footer={
+        <>
+          New to Fern? <Link to={ROUTES.register}>Create an account</Link>
+        </>
+      }
+    >
+      <form className={styles.form} onSubmit={handleSubmit} noValidate>
+        {displayError && (
+          <div className={styles.errorBanner} role="alert">
+            {displayError}
+          </div>
         )}
-      </button>
-    </form>
+
+        <div className={styles.field}>
+          <label htmlFor="signin-email" className={styles.label}>
+            Email
+          </label>
+          <input
+            id="signin-email"
+            type="email"
+            autoComplete="email"
+            className={styles.input}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            disabled={isLoading}
+            required
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label htmlFor="signin-password" className={styles.label}>
+            Password
+          </label>
+          <input
+            id="signin-password"
+            type="password"
+            autoComplete="current-password"
+            className={styles.input}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            disabled={isLoading}
+            required
+          />
+        </div>
+
+        <button type="submit" className={styles.submitButton} disabled={isLoading}>
+          {isLoading ? (
+            <span className={styles.loadingContent}>
+              <Spinner size="sm" label="Signing in" />
+              <span>Signing in...</span>
+            </span>
+          ) : (
+            'Sign In'
+          )}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };

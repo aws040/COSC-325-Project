@@ -35,12 +35,12 @@ The server keeps no conversation. The browser sends the last few turns with each
 | `Core/routers/assistant.py` | `GET /assistant/status`, `POST /assistant/ask` | Done; answers `503` until a provider exists |
 | `Core/config.py`, `.env.example` | `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL` settings | Done (off by default) |
 | `tests/test_assistant.py` | Permissions, validation, what gets sent, using a fake AI | Done |
-| `src/Features/assistant/types/assistant.types.ts` | Request, response and limit types | Done |
-| `src/Features/assistant/api/assistantApi.ts` | `getAssistantStatus`, `askAssistant` | Done |
-| `src/Features/assistant/hooks/useAssistant.ts` | The conversation about one pet (not used by a screen yet) | Done |
-| `src/Features/assistant/hooks/useAssistantStatus.ts` | Is the assistant switched on? | Done |
-| `src/Features/assistant/pages/AssistantPage.tsx` | Route `/assistant`. Says "coming soon" | **Placeholder: chat screen missing** |
-| `src/Config/constants.ts` | `FEATURES.assistant`; the sidebar link is hidden unless `VITE_ENABLE_ASSISTANT=true` | Done |
+| `src/features/assistant/types/assistant.types.ts` | Request, response and limit types | Done |
+| `src/features/assistant/api/assistantApi.ts` | `getAssistantStatus`, `askAssistant` | Done |
+| `src/features/assistant/hooks/useAssistant.ts` | The conversation about one pet (not used by a screen yet) | Done |
+| `src/features/assistant/hooks/useAssistantStatus.ts` | Is the assistant switched on? | Done |
+| `src/features/assistant/pages/AssistantPage/AssistantPage.tsx` | Route `/assistant`. Says "coming soon" | **Placeholder: chat screen missing** |
+| `src/config/constants.ts` | `FEATURES.assistant`; the sidebar link is hidden unless `VITE_ENABLE_ASSISTANT=true` | Done |
 
 ## What the AI is allowed to see
 

@@ -9,12 +9,21 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from Core.ai import rate_limiter
 from Core.config import settings
 from Core.errors import register_error_handlers
 from Core.media import MEDIA_URL, pets_dir
 from Core.routers import assistant, auth, history, pets, users, veterinarians
 
 app = FastAPI(title="Pet_Website API", version="1.0.0")
+
+# Initialise the assistant rate limiters from config.
+rate_limiter.init_limiters(
+    user_max=settings.AI_RATE_USER_MAX,
+    user_window=settings.AI_RATE_USER_WINDOW,
+    ip_max=settings.AI_RATE_IP_MAX,
+    ip_window=settings.AI_RATE_IP_WINDOW,
+)
 
 app.add_middleware(
     CORSMiddleware,

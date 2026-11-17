@@ -9,3 +9,5 @@ PyJWT>=2.8
 bcrypt>=4.1
 Pillow>=10.3          # re-encodes uploaded photos (strips GPS data, shrinks them)
 python-multipart>=0.0.9  # lets FastAPI accept file uploads
+google-genai>=0.3         # AI assistant provider (Gemini, free tier available)
+ddgs>=2.0                 # free web search for AI assistant (DuckDuckGo, no API key)

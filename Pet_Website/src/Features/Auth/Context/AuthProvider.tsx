@@ -31,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (getAuthToken() === null) {
       setUser(null);
+      setError(null); // nobody to look up, so any earlier error no longer applies
       setIsLoading(false);
       return;
     }
@@ -60,32 +61,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, [reloadKey]);
 
+  // Sign-in and sign-up THROW on failure (wrong password, email taken, ...) so the form can show
+  // the message. They must not touch `error`, which means "couldn't reach the server".
   const login = useCallback(async (credentials: LoginRequest) => {
-    try {
-      const result = await authApi.login(credentials);
-      setAuthToken(result.token);
-      setError(null);
-      setUser(result.user);
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error("Something went wrong."));
-    }
+    const result = await authApi.login(credentials);
+    setAuthToken(result.token);
+    setError(null);
+    setUser(result.user);
   }, []);
 
   const register = useCallback(async (details: RegisterRequest) => {
-    try {
-      const result = await authApi.register(details);
-      setAuthToken(result.token);
-      setError(null);
-      setUser(result.user);
-    } catch (err) {
-      setError(err instanceof Error ? err : new Error("Something went wrong."));
-    }
+    const result = await authApi.register(details);
+    setAuthToken(result.token);
+    setError(null);
+    setUser(result.user);
   }, []);
 
   const logout = useCallback(() => {
     authApi.logout().catch(() => undefined); // best effort: tokens simply expire on their own
     clearAuthToken();
     setUser(null);
+    setError(null);
   }, []);
 
   const refreshUser = useCallback(() => setReloadKey((key) => key + 1), []);

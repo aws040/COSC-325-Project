@@ -7,6 +7,7 @@ import tempfile
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["MEDIA_DIR"] = tempfile.mkdtemp(prefix="pet_media_test_")  # uploads never touch your real folder
 os.environ["JWT_SECRET"] = "test-secret-not-for-real-use"
+os.environ["AI_PROVIDER"] = "none"  # tests use a fake provider via dependency override
 
 import pytest
 from fastapi.testclient import TestClient

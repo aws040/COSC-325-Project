@@ -16,18 +16,18 @@ All pet data remains owned and authorized by the backend. No sample pets are ins
 
 | Component | Location | Use |
 | --- | --- | --- |
-| Card, CardHeading, Badge | `src/components/ui/card` | White/tinted sections, headings, actions, status labels |
-| PetCard, PetPhoto | `src/Features/pets/components/PetCard` | Profile link, pet summary, uploaded photo with fallback |
-| PetForm | `src/Features/pets/components/PetForm` | Add/edit fields, photo preview, care-team selection |
-| CareTeamPage, VeterinarianIdentity | `src/Features/care-team/components/VeterinarianCard` | Vet identity, clinic/specialty, linked pet conversation |
-| AppointmentsPage | `src/Features/appointments/components/AppointmentCard` | Date, time zone, pet, vet, status, notes, caller-supplied actions |
-| ConversationList, MessageBubble | `src/Features/messages/components` | Conversation selection and incoming/outgoing messages |
+| Card, CardHeading, Badge | `src/components/ui/Card` | White/tinted sections, headings, actions, status labels |
+| PetCard, PetPhoto | `src/features/pets/components/PetCard` | Profile link, pet summary, uploaded photo with fallback |
+| PetForm | `src/features/pets/components/PetForm` | Add/edit fields, photo preview, care-team selection |
+| CareTeamPage, VeterinarianIdentity | `src/features/careTeam/components/VeterinarianCard` | Vet identity, clinic/specialty, linked pet conversation |
+| AppointmentsPage | `src/features/appointments/components/AppointmentCard` | Date, time zone, pet, vet, status, notes, caller-supplied actions |
+| ConversationList, MessageBubble | `src/features/messages/components` | Conversation selection and incoming/outgoing messages |
 
-`AppointmentsPage` is ready for the appointments-page owner to use; the existing appointments and scheduling pages remain placeholders. Its display contract is `Appointment` in `src/Features/appointments/types/appointment.types.ts`. Dates are formatted in the appointment's explicit IANA `time_zone`, and action controls are supplied by the consuming page.
+`AppointmentsPage` is ready for the appointments-page owner to use; the existing appointments and scheduling pages remain placeholders. Its display contract is `Appointment` in `src/features/appointments/types/appointment.types.ts`. Dates are formatted in the appointment's explicit IANA `time_zone`, and action controls are supplied by the consuming page.
 
 ## Messaging handoff: proposed contract, not existing endpoints
 
-`src/Features/messages/api/messagesApi.ts` is the integration boundary. The current API returns 404, so users see “Messaging isn’t available yet” and can choose a fictional preview. The frontend also treats 501 and 503 as unavailable; network/other failures offer retry. No fabricated successful sends or delivery receipts are shown.
+`src/features/messages/api/messagesApi.ts` is the integration boundary. The current API returns 404, so users see “Messaging isn’t available yet” and can choose a fictional preview. The frontend also treats 501 and 503 as unavailable; network/other failures offer retry. No fabricated successful sends or delivery receipts are shown.
 
 | Method | Proposed route | Response |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ All pet data remains owned and authorized by the backend. No sample pets are ins
 | POST | `/api/v1/conversations/:id/messages` | Saved `Message`, body `{ body: string }` |
 | POST | `/api/v1/conversations/:id/read` | 204 after persisting the read state |
 
-Types are in `src/Features/messages/types/message.types.ts`. `sender` is viewer-relative (`you` or `care_team`), timestamps are ISO strings, and conversations include the related pet summary and veterinarian. The server must authorize participants and related pet access. Coordinate this shape with the backend owner before implementing the routes. Creating conversations, file attachments, pagination of long threads, real-time updates, the sidebar unread badge, and veterinarian-side recipient labels remain future integration work. Current drafts are held in page memory and disappear on navigation/reload.
+Types are in `src/features/messages/types/message.types.ts`. `sender` is viewer-relative (`you` or `care_team`), timestamps are ISO strings, and conversations include the related pet summary and veterinarian. The server must authorize participants and related pet access. Coordinate this shape with the backend owner before implementing the routes. Creating conversations, file attachments, pagination of long threads, real-time updates, the sidebar unread badge, and veterinarian-side recipient labels remain future integration work. Current drafts are held in page memory and disappear on navigation/reload.
 
 ## Responsive behavior and accessibility
 

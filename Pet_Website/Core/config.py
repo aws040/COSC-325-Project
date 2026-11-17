@@ -17,9 +17,16 @@ class Settings(BaseSettings):
     # Where uploaded photos are stored. Relative paths are relative to the project root.
     MEDIA_DIR: str = "media"
     # AI assistant (not switched on yet, see docs/ai-assistant-plan.md). "none" = off.
-    AI_PROVIDER: str = "none"
-    AI_API_KEY: Optional[str] = None
-    AI_MODEL: Optional[str] = None
+    AI_PROVIDER: str
+    AI_API_KEY: str
+    AI_MODEL: str
+
+    # Assistant rate limiting (per authenticated user and per IP address).
+    # Set to 0 to disable the respective limiter.
+    AI_RATE_USER_MAX: int         # max requests per user per window
+    AI_RATE_USER_WINDOW: int     # sliding window in seconds (per user)
+    AI_RATE_IP_MAX: int           # max requests per IP per window
+    AI_RATE_IP_WINDOW: int        # sliding window in seconds (per IP)
 
     @property
     def media_path(self) -> Path:

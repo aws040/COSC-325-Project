@@ -19,6 +19,9 @@ COPY . .
 # Ensure the startup script is executable
 RUN chmod +x start.sh
 
+#Build the website for faster startup
+RUN npm run build
+
 # Expose ports for Uvicorn and Vite
 EXPOSE 8000
 EXPOSE 5173

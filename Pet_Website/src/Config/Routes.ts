@@ -2,6 +2,7 @@
  *  Keep in sync with the route tree in src/Routes.tsx. */
 export const ROUTES = {
   signIn: "/signin",
+  register: "/register",
   overview: "/",
   pets: "/pets",
   addPet: "/pets/new",
