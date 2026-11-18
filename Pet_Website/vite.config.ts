@@ -14,6 +14,7 @@ export default defineConfig({
     allowedHosts: [
       'aws040.local',
       'localhost',
+      '10.103.14.7'
     ],
     port: 5173,
     // The browser calls /api/... on this server and Vite forwards it to the Python
