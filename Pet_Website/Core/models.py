@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Optional
 
 from sqlalchemy import (BigInteger, Boolean, Date, DateTime, Enum, FetchedValue,
-                        ForeignKey, Integer, Numeric, String, Text, func)
+                        ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from Core.database import Base
@@ -116,3 +116,38 @@ class HealthHistoryEntry(Base):
         DateTime, server_default=func.now(), server_onupdate=FetchedValue())
 
     recorder: Mapped[Optional["User"]] = relationship(lazy="joined", foreign_keys=[recorded_by])
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+
+    id: Mapped[int] = mapped_column(ID, primary_key=True, autoincrement=True)
+    pet_id: Mapped[int] = mapped_column(ID, ForeignKey("pets.id", ondelete="CASCADE"), nullable=False)
+    owner_id: Mapped[int] = mapped_column(ID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    vet_id: Mapped[int] = mapped_column(ID, ForeignKey("veterinarian_profiles.user_id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), server_onupdate=FetchedValue())
+
+    __table_args__ = (
+        UniqueConstraint("pet_id", "owner_id", "vet_id", name="uq_pet_owner_vet_conversation"),
+    )
+
+    pet: Mapped["Pet"] = relationship()
+    veterinarian: Mapped["VeterinarianProfile"] = relationship()
+    messages: Mapped[list["Message"]] = relationship(
+        back_populates="conversation", cascade="all, delete-orphan", passive_deletes=True,
+        order_by=lambda: (Message.created_at, Message.id),
+    )
+
+
+class Message(Base):
+    __tablename__ = "messages"
+
+    id: Mapped[int] = mapped_column(ID, primary_key=True, autoincrement=True)
+    conversation_id: Mapped[int] = mapped_column(ID, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False, index=True)
+    sender_id: Mapped[int] = mapped_column(ID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+
+    conversation: Mapped["Conversation"] = relationship(back_populates="messages")

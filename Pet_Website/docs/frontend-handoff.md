@@ -25,17 +25,15 @@ All pet data remains owned and authorized by the backend. No sample pets are ins
 
 `AppointmentsPage` is ready for the appointments-page owner to use; the existing appointments and scheduling pages remain placeholders. Its display contract is `Appointment` in `src/features/appointments/types/appointment.types.ts`. Dates are formatted in the appointment's explicit IANA `time_zone`, and action controls are supplied by the consuming page.
 
-## Messaging handoff: proposed contract, not existing endpoints
+## Messaging API
 
-`src/features/messages/api/messagesApi.ts` is the integration boundary. The current API returns 404, so users see “Messaging isn’t available yet” and can choose a fictional preview. The frontend also treats 501 and 503 as unavailable; network/other failures offer retry. No fabricated successful sends or delivery receipts are shown.
-
-| Method | Proposed route | Response |
+| Method | Route | Response |
 | --- | --- | --- |
 | GET | `/api/v1/conversations` | `{ data: Conversation[] }` |
 | POST | `/api/v1/conversations/:id/messages` | Saved `Message`, body `{ body: string }` |
 | POST | `/api/v1/conversations/:id/read` | 204 after persisting the read state |
 
-Types are in `src/features/messages/types/message.types.ts`. `sender` is viewer-relative (`you` or `care_team`), timestamps are ISO strings, and conversations include the related pet summary and veterinarian. The server must authorize participants and related pet access. Coordinate this shape with the backend owner before implementing the routes. Creating conversations, file attachments, pagination of long threads, real-time updates, the sidebar unread badge, and veterinarian-side recipient labels remain future integration work. Current drafts are held in page memory and disappear on navigation/reload.
+The authenticated Python API implements these routes and `/api/v1/conversations/unread-count`. Responses use the viewer-relative `sender` values (`you` or `care_team`), ISO timestamps, and include the related pet summary and veterinarian. The server authorizes conversation participants. The tables are included in `database/schema.sql`; run migration `003_conversations_messages.sql` once on an existing database. Creating conversations, file attachments, pagination of long threads, real-time updates, the sidebar unread badge, and veterinarian-side recipient labels remain future integration work. Current drafts are held in page memory and disappear on navigation/reload.
 
 ## Responsive behavior and accessibility
 
