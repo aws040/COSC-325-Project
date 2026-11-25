@@ -55,6 +55,7 @@ async function setup(
   page: Page,
   options: {
     empty?: boolean;
+    emptyConversations?: boolean;
     petError?: boolean;
     photoFails?: boolean;
     liveMessages?: boolean;
@@ -65,6 +66,7 @@ async function setup(
     creates: 0,
     uploads: 0,
     sends: 0,
+    starts: 0,
     failSend: true,
     failPets: Boolean(options.petError),
   };
@@ -134,8 +136,31 @@ async function setup(
         Object.assign(pet, request.postDataJSON());
       return json(pet);
     }
-    if (options.liveMessages && path === "/conversations")
-      return json({ data: conversations });
+    if (
+      options.liveMessages &&
+      path === "/conversations" &&
+      request.method() === "GET"
+    )
+      return json({ data: options.emptyConversations ? [] : conversations });
+    if (
+      options.liveMessages &&
+      path === "/conversations" &&
+      request.method() === "POST"
+    ) {
+      state.starts++;
+      const petId = request.postDataJSON().pet_id;
+      const conversation = conversations.find((item) => item.pet.id === petId);
+      if (!conversation)
+        return json({ error: { message: "Pet not found" } }, 404);
+      return json(
+        {
+          ...conversation,
+          id: 100 + state.starts,
+          messages: [],
+        },
+        201,
+      );
+    }
     if (options.liveMessages && path.endsWith("/read"))
       return route.fulfill({ status: 204 });
     if (options.liveMessages && path.endsWith("/messages")) {
@@ -289,6 +314,25 @@ test("message send failure keeps the draft and a confirmed retry adds one messag
   await expect(
     page.getByLabel("Message to Dr. Rivera", { exact: true }),
   ).toHaveValue("");
+});
+
+test("a new message can start from an empty inbox using a connected pet", async ({
+  page,
+}) => {
+  const state = await setup(page, {
+    liveMessages: true,
+    emptyConversations: true,
+  });
+  await page.goto("/messages");
+  await page.getByRole("button", { name: "New message" }).click();
+  await page
+    .getByLabel("Choose a pet and connected veterinarian")
+    .selectOption("1");
+  await page.getByRole("button", { name: "Start conversation" }).click();
+  await expect(
+    page.getByLabel("Message to Dr. Rivera", { exact: true }),
+  ).toBeVisible();
+  expect(state.starts).toBe(1);
 });
 
 for (const width of [320, 390, 768, 1280, 1440]) {

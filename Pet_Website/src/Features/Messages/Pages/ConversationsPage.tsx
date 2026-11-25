@@ -12,12 +12,15 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Button, getButtonClassName } from "@/Components/UI/Button";
 import { Badge, Card } from "@/Components/UI/Card";
 import { ROUTES } from "@/Config/Routes";
+import { useAuth } from "@/Features/Auth/Hooks/UseAuth";
+import { VeterinarianIdentity } from "@/Features/CareTeam/Pages/CareTeamPage";
 import { PetPhoto } from "@/Features/Pets/Components/PetCard";
 import { PET_CATEGORY_LABELS } from "@/Features/Pets/Types/Pet.types";
-import { VeterinarianIdentity } from "@/Features/CareTeam/Pages/CareTeamPage";
 import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
+import { listEligiblePets, type EligiblePet } from "../Api/MessagesApi";
 import { ConversationList } from "../Components/ConversationList/ConversationList";
 import { MessageBubble } from "../Components/MessageBubble/MessageBubble";
+import { NewChatForm } from "../Components/NewChatForm";
 import { useConversations } from "../Hooks/UseConversations";
 import { previewConversations } from "../PreviewConversations";
 import type { Conversation } from "../Types/Message.types";
@@ -25,6 +28,7 @@ import styles from "./ConversationsPage.module.css";
 
 export default function ConversationsPage() {
   const live = useConversations();
+  const { user } = useAuth();
   const [params] = useSearchParams();
   const [preview, setPreview] = useState(false);
   const [samples, setSamples] = useState(previewConversations);
@@ -35,8 +39,11 @@ export default function ConversationsPage() {
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [sending, setSending] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [eligiblePets, setEligiblePets] = useState<EligiblePet[]>([]);
+  const userRole = user?.is_veterinarian ? "veterinarian" : "owner";
   const bottomRef = useRef<HTMLDivElement>(null);
   const openedPet = useRef<string | null>(null);
+
   const list = preview ? samples : live.conversations;
   const selected = list.find((c) => c.id === selectedId) ?? null;
   const unreadCount = list.filter((c) => c.unread_count > 0).length;
@@ -48,6 +55,18 @@ export default function ConversationsPage() {
         .includes(query.trim().toLowerCase()),
   );
   const draft = selected ? (drafts[selected.id] ?? "") : "";
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listEligiblePets(controller.signal)
+      .then((pets) => {
+        setEligiblePets(pets);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setEligiblePets([]);
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (preview || live.status !== "ready") return;
@@ -72,6 +91,7 @@ export default function ConversationsPage() {
           );
     }
   }, [params, preview, live.status, live.conversations, live.markRead]);
+
   useEffect(() => {
     const container = bottomRef.current?.parentElement;
     if (container) container.scrollTop = container.scrollHeight;
@@ -98,6 +118,7 @@ export default function ConversationsPage() {
           );
     }
   }
+
   function togglePreview() {
     setPreview((value) => !value);
     setSelectedId(null);
@@ -106,6 +127,14 @@ export default function ConversationsPage() {
     setUnreadOnly(false);
     setActionError("");
   }
+
+  async function handleChatCreated(newConversationId: number) {
+    await live.reload();
+    setSelectedId(newConversationId);
+    setMobileThread(true);
+    setActionError("");
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!selected || preview || sending || !draft.trim()) return;
@@ -134,11 +163,13 @@ export default function ConversationsPage() {
           Routine questions, helpful updates, and a familiar care team.
         </p>
       </header>
+
       <p className={styles.notice}>
         <Info size={17} aria-hidden="true" />
         Messages are not for emergencies and may not be read right away. For
         urgent care, contact an emergency veterinarian.
       </p>
+
       {preview ? (
         <div className={styles.previewNotice}>
           <span>
@@ -171,6 +202,7 @@ export default function ConversationsPage() {
           </div>
         </Card>
       ) : null}
+
       {!preview && live.status === "loading" ? (
         <p role="status">Loading conversations…</p>
       ) : (
@@ -215,6 +247,15 @@ export default function ConversationsPage() {
                   </button>
                 </div>
               </div>
+
+              {!preview && (
+                <NewChatForm
+                  userRole={userRole}
+                  pets={eligiblePets}
+                  onCreated={handleChatCreated}
+                />
+              )}
+
               {filtered.length ? (
                 <ConversationList
                   conversations={filtered}
@@ -251,6 +292,7 @@ export default function ConversationsPage() {
                   )}
                 </div>
               )}
+
               <p className={styles.privacy}>
                 <ShieldCheck size={17} aria-hidden="true" />
                 {preview
@@ -258,6 +300,7 @@ export default function ConversationsPage() {
                   : "Conversations are shared with your connected veterinary care team."}
               </p>
             </aside>
+
             <section className={styles.thread} aria-label="Conversation">
               {selected ? (
                 <>
@@ -272,10 +315,15 @@ export default function ConversationsPage() {
                     </Button>
                     <VeterinarianIdentity vet={selected.veterinarian} />
                   </header>
+
                   <details className={styles.mobileContext}>
                     <summary>About {selected.pet.name}</summary>
-                    <PetContext conversation={selected} preview={preview} />
+                    <p>
+                      <ClipboardList size={16} aria-hidden="true" />
+                      Conversation about {selected.pet.name}.
+                    </p>
                   </details>
+
                   <div
                     className={styles.messages}
                     role="log"
@@ -297,119 +345,48 @@ export default function ConversationsPage() {
                         />
                       ))
                     ) : (
-                      <p className={styles.subtitle}>
-                        Start with a question or an update about{" "}
-                        {selected.pet.name}.
-                      </p>
+                      <p className={styles.emptyMessages}>No messages yet.</p>
                     )}
                     <div ref={bottomRef} />
                   </div>
+
+                  {actionError && (
+                    <p className={styles.actionError} role="alert">
+                      {actionError}
+                    </p>
+                  )}
+
                   <form className={styles.composer} onSubmit={submit}>
-                    {actionError && (
-                      <p role="alert" className={styles.sendError}>
-                        {actionError}
-                      </p>
-                    )}
-                    <label htmlFor="message-draft" className="visually-hidden">
-                      Message to Dr. {selected.veterinarian.last_name}
+                    <label className={styles.messageInput}>
+                      <span className="visually-hidden">Write a message</span>
+                      <textarea
+                        value={draft}
+                        onChange={(event) =>
+                          setDrafts((values) => ({
+                            ...values,
+                            [selected.id]: event.target.value,
+                          }))
+                        }
+                        placeholder="Write a message"
+                        rows={2}
+                        disabled={preview || sending}
+                      />
                     </label>
-                    <textarea
-                      id="message-draft"
-                      rows={3}
-                      maxLength={2000}
-                      value={draft}
-                      disabled={sending}
-                      onChange={(e) =>
-                        setDrafts((values) => ({
-                          ...values,
-                          [selected.id]: e.target.value,
-                        }))
-                      }
-                      placeholder={`Write a message to Dr. ${selected.veterinarian.last_name}…`}
-                      aria-describedby="message-help"
-                    />
-                    <div className={styles.composerFooter}>
-                      <p id="message-help">
-                        {preview
-                          ? "Preview only · sending is disabled"
-                          : `${draft.length}/2000 · Drafts last until you leave this page`}
-                      </p>
-                      <Button
-                        type="submit"
-                        disabled={preview || sending || !draft.trim()}
-                      >
-                        <Send size={17} aria-hidden="true" />
-                        {sending ? "Sending…" : "Send"}
-                      </Button>
-                    </div>
+                    <Button
+                      type="submit"
+                      disabled={preview || sending || !draft.trim()}
+                    >
+                      <Send size={17} aria-hidden="true" />
+                      {sending ? "Sending…" : "Send"}
+                    </Button>
                   </form>
                 </>
               ) : (
-                <div className={styles.emptyThread}>
-                  <MessageCircle
-                    size={36}
-                    strokeWidth={1.2}
-                    aria-hidden="true"
-                  />
-                  <h2>A little conversation goes a long way.</h2>
-                  <p>Select a conversation to see your care team’s messages.</p>
-                </div>
+                <div className={styles.emptyThread}>Select a conversation.</div>
               )}
             </section>
-            {selected && (
-              <aside className={styles.contextPanel}>
-                <PetContext conversation={selected} preview={preview} />
-              </aside>
-            )}
           </div>
         )
-      )}
-    </div>
-  );
-}
-
-function PetContext({
-  conversation: { pet },
-  preview,
-}: {
-  conversation: Conversation;
-  preview: boolean;
-}) {
-  return (
-    <div className={styles.petContext}>
-      <p className={styles.eyebrow}>In this conversation</p>
-      <PetPhoto
-        src={pet.photo_url}
-        name={pet.name}
-        className={styles.petPhoto}
-      />
-      <h2>{pet.name}</h2>
-      <p>
-        {PET_CATEGORY_LABELS[pet.category]} · {pet.breed || pet.species}
-      </p>
-      <p>
-        {[describeAge(pet.age), describeSex(pet.sex)]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      {!preview && (
-        <Link
-          to={ROUTES.petHistory(pet.id)}
-          className={getButtonClassName({ variant: "secondary", size: "sm" })}
-        >
-          <ClipboardList size={16} aria-hidden="true" />
-          Health history
-        </Link>
-      )}
-      <div className={styles.careNotes}>
-        <h3>At-home care notes</h3>
-        <Badge>Owner-entered</Badge>
-        <p>{pet.diet || "No care notes added yet."}</p>
-      </div>
-      {preview && (
-        <p className={styles.sampleHint}>
-          Sample pet · No real medical records are linked.
-        </p>
       )}
     </div>
   );

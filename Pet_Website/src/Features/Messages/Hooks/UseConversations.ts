@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/Lib/Api/Clients";
 import {
+  createConversation,
   listConversations,
   markConversationRead,
   sendMessage,
@@ -39,6 +40,14 @@ export function useConversations() {
       });
     return () => controller.abort();
   }, [revision]);
+  async function start(petId: number) {
+      const conversation = await createConversation(petId);
+      setConversations((items) => [
+        conversation,
+        ...items.filter((item) => item.id !== conversation.id),
+      ]);
+      return conversation;
+  }
   async function send(id: number, body: string) {
     const message = await sendMessage(id, body);
     setConversations((items) =>
@@ -53,5 +62,5 @@ export function useConversations() {
       items.map((c) => (c.id === id ? { ...c, unread_count: 0 } : c)),
     );
   }, []);
-  return { conversations, status, error, reload, send, markRead };
+  return { conversations, status, error, reload, start, send, markRead };
 }

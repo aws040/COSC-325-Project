@@ -1,7 +1,7 @@
 import pytest
 
 from Core.database import get_db
-from Core.models import Conversation
+from Core.models import Conversation, Pet
 from tests.helpers import API, make_pet, make_vet, register
 
 
@@ -80,3 +80,113 @@ def test_two_user_conversation_scoping(client, messaging_participants):
         headers=outsider_headers,
     )
     assert res_outsider_read.status_code == 403
+
+
+def test_owner_can_start_and_reuse_a_conversation_for_a_connected_pet(
+    client, messaging_participants
+):
+    owner_headers, _, outsider_headers, _ = messaging_participants
+    conversations = client.get(
+        f"{API}/conversations", headers=owner_headers
+    ).json()["data"]
+    vet_id = conversations[0]["veterinarian"]["id"]
+    pet_id = make_pet(
+        client,
+        owner_headers,
+        name="Mochi",
+        veterinarian_id=vet_id,
+    )
+
+    created = client.post(
+        f"{API}/conversations",
+        json={"pet_id": pet_id},
+        headers=owner_headers,
+    )
+    assert created.status_code == 201
+    assert created.json()["pet"]["id"] == pet_id
+    assert created.json()["messages"] == []
+
+    repeated = client.post(
+        f"{API}/conversations",
+        json={"pet_id": pet_id},
+        headers=owner_headers,
+    )
+    assert repeated.status_code == 201
+    assert repeated.json()["id"] == created.json()["id"]
+
+    forbidden = client.post(
+        f"{API}/conversations",
+        json={"pet_id": pet_id},
+        headers=outsider_headers,
+    )
+    assert forbidden.status_code == 404
+
+
+def test_starting_a_conversation_requires_a_registered_veterinarian(client):
+    owner_headers, _ = register(client, "message-no-vet@example.com")
+    pet_id = make_pet(client, owner_headers)
+
+    response = client.post(
+        f"{API}/conversations",
+        json={"pet_id": pet_id},
+        headers=owner_headers,
+    )
+    assert response.status_code == 409
+
+
+def test_unassigned_veterinarian_can_start_outreach_chat(client):
+    owner_headers, owner_id = register(client, "outreach-owner@example.com")
+    vet_headers, vet_id = register(client, "outreach-vet@example.com", "Dr", "Lee")
+    make_vet(client, vet_headers)
+    pet_id = make_pet(client, owner_headers, name="Mochi")
+
+    eligible = client.get(
+        f"{API}/conversations/eligible-pets", headers=vet_headers
+    )
+    assert eligible.status_code == 200
+    assert eligible.json() == [
+        {
+            "id": pet_id,
+            "name": "Mochi",
+            "veterinarian_id": None,
+            "owner_id": owner_id,
+            "owner_name": "Test User",
+            "role": "veterinarian",
+        }
+    ]
+
+    created = client.post(
+        f"{API}/conversations",
+        json={"pet_id": pet_id, "initial_message": "Hello, I can help."},
+        headers=vet_headers,
+    )
+    assert created.status_code == 201
+    assert created.json()["id"]
+    assert created.json()["messages"][0]["body"] == "Hello, I can help."
+
+    db_generator = client.app.dependency_overrides[get_db]()
+    db = next(db_generator)
+    try:
+        assert db.get(Pet, pet_id).veterinarian_id == vet_id
+    finally:
+        db_generator.close()
+
+
+def test_veterinarian_cannot_start_chat_for_another_vets_patient(client):
+    owner_headers, _ = register(client, "assigned-owner@example.com")
+    assigned_vet_headers, assigned_vet_id = register(
+        client, "assigned-vet@example.com", "Dr", "Assigned"
+    )
+    other_vet_headers, _ = register(client, "other-vet@example.com", "Dr", "Other")
+    make_vet(client, assigned_vet_headers)
+    make_vet(client, other_vet_headers)
+    pet_id = make_pet(
+        client, owner_headers, veterinarian_id=assigned_vet_id
+    )
+
+    response = client.post(
+        f"{API}/conversations",
+        json={"pet_id": pet_id},
+        headers=other_vet_headers,
+    )
+    assert response.status_code == 403

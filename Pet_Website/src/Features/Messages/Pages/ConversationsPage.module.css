@@ -63,9 +63,50 @@
 .listHeader {
   padding: var(--space-5) var(--space-4) 0;
 }
+.listTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
 .listHeader h2 {
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
+}
+.newMessage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.newMessage h3 {
+  font-size: var(--text-sm);
+}
+.newMessage p,
+.newMessage label {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.newMessage form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.newMessage select {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-size: var(--text-xs);
+}
+.newMessageActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 .search {
   display: flex;

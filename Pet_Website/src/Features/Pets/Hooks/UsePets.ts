@@ -3,7 +3,7 @@ import { getPet, listPets } from "../Api/PetsApi";
 import type { Pet, PetCategory } from "../Types/Pet.types";
 import type { Page } from "@/Shared/Types/Api.types";
 
-export function usePets(page = 1, category?: PetCategory) {
+export function usePets(page = 1, category?: PetCategory, limit = 12) {
   const [data, setData] = useState<Page<Pet> | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const [isLoading, setLoading] = useState(true);
@@ -14,7 +14,7 @@ export function usePets(page = 1, category?: PetCategory) {
     setLoading(true);
     setError(null);
     setData(null);
-    listPets({ page, limit: 12, category }, controller.signal)
+    listPets({ page, limit, category }, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) setData(value);
       })
@@ -25,7 +25,7 @@ export function usePets(page = 1, category?: PetCategory) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [page, category, revision]);
+  }, [page, category, limit, revision]);
   return { data, error, isLoading, reload };
 }
 
