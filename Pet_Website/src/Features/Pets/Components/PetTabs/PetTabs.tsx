@@ -13,6 +13,9 @@ export function PetTabs({ petId }: { petId: number | string }) {
       <NavLink to={ROUTES.petHistory(petId)} className={styles.tab}>
         Health History
       </NavLink>
+      <NavLink to={ROUTES.petCareTasks(petId)} className={styles.tab}>
+        Care tasks
+      </NavLink>
     </nav>
   );
 }

@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Optional
 
 from sqlalchemy import (BigInteger, Boolean, Date, DateTime, Enum, FetchedValue,
-                        ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, func)
+                        ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from Core.database import Base
@@ -92,6 +92,25 @@ class Pet(Base):
 
     owner: Mapped["User"] = relationship(back_populates="pets")
     veterinarian: Mapped[Optional["VeterinarianProfile"]] = relationship(lazy="joined")
+
+
+class CareTask(Base):
+    __tablename__ = "care_tasks"
+
+    id: Mapped[int] = mapped_column(ID, primary_key=True, autoincrement=True)
+    pet_id: Mapped[int] = mapped_column(
+        ID, ForeignKey("pets.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(150), nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    due_date: Mapped[Optional[date]] = mapped_column(Date)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), server_onupdate=FetchedValue())
+
+    __table_args__ = (
+        Index("idx_care_tasks_pet_completed_due", "pet_id", "completed_at", "due_date"),
+    )
 
 
 class HealthHistoryEntry(Base):

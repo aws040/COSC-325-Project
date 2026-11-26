@@ -8,6 +8,7 @@ export const ROUTES = {
   addPet: "/pets/new",
   pet: (petId: number | string) => `/pets/${petId}`,
   petHistory: (petId: number | string) => `/pets/${petId}/history`,
+  petCareTasks: (petId: number | string) => `/pets/${petId}/care-tasks`,
   appointments: "/appointments",
   scheduleAppointment: "/appointments/schedule",
   messages: "/messages",

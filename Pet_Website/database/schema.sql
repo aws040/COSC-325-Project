@@ -160,6 +160,26 @@ CREATE TABLE messages (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
+-- care_tasks: everyday tasks managed by the pet owner
+-- ---------------------------------------------------------------------
+CREATE TABLE care_tasks (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  pet_id       BIGINT UNSIGNED NOT NULL,
+  title        VARCHAR(150)    NOT NULL,
+  notes        TEXT            NULL,
+  due_date     DATE            NULL,
+  completed_at TIMESTAMP       NULL DEFAULT NULL,
+  created_at   TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
+                               ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_care_tasks_pet_completed_due (pet_id, completed_at, due_date),
+  CONSTRAINT fk_care_tasks_pet
+    FOREIGN KEY (pet_id) REFERENCES pets (id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
 -- Payment information: intentionally left out until the payment approach
 -- is decided. If you use a provider like Stripe, store only their customer
 -- ID on users (e.g. payment_customer_id) and never raw card numbers.

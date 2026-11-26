@@ -8,6 +8,7 @@ from pydantic import (BaseModel, ConfigDict, EmailStr, Field, StringConstraints,
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Species = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
 Sex = Literal["male", "female", "unknown"]
 Activity = Literal["low", "moderate", "high"]
 
@@ -274,9 +275,58 @@ class PetPage(BaseModel):
     total: int
 
 
+# ---------------------------------------------------------------- care tasks
+class _CareTaskChecks(BaseModel):
+    # The parent pet and completion timestamp are controlled by the server.
+    model_config = ConfigDict(extra="forbid")
+
+    _clean_notes = field_validator("notes", mode="before", check_fields=False)(_blank_to_none)
+
+
+class CareTaskCreate(_CareTaskChecks):
+    title: Title
+    notes: Optional[str] = Field(default=None, max_length=5000)
+    due_date: Optional[date] = None
+
+
+class CareTaskUpdate(_CareTaskChecks):
+    title: Optional[Title] = None
+    notes: Optional[str] = Field(default=None, max_length=5000)
+    due_date: Optional[date] = None
+
+    @model_validator(mode="after")
+    def _required_not_null(self):
+        if "title" in self.model_fields_set and self.title is None:
+            raise ValueError("title cannot be null")
+        return self
+
+
+class CareTaskOut(UTCModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    pet_id: int
+    title: str
+    notes: Optional[str]
+    due_date: Optional[date]
+    completed_at: Optional[datetime]
+    created_at: datetime
+    updated_at: datetime
+
+    @field_serializer("completed_at")
+    def _completed_utc(self, v: Optional[datetime]) -> Optional[str]:
+        return None if v is None else v.replace(tzinfo=None).isoformat(timespec="seconds") + "Z"
+
+
+class CareTaskPage(BaseModel):
+    data: list[CareTaskOut]
+    page: int
+    limit: int
+    total: int
+
+
 # ---------------------------------------------------------------- health history
 EntryType = Literal["vaccination", "checkup", "illness", "medication", "surgery", "other"]
-Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
 
 
 class _HistoryChecks(BaseModel):

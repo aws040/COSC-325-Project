@@ -18,6 +18,7 @@ import {SignInPage} from "@/Features/Auth/Pages/SignInPage";
 import type { SigninCredentials } from "@/Features/Auth/Pages/SignInPage";
 import type { RegisterRequest } from "@/Features/Auth/Types/Auth.types";
 import HealthHistoryPage from "@/Features/HealthHistory/Pages/HealthHistoryPage";
+import CareTasksPage from "@/Features/CareTasks/Pages/CareTasksPage";
 import ConversationsPage from "@/Features/Messages/Pages/ConversationsPage";
 import OverviewPage from "@/Features/Overview/Pages/OverviewPage";
 import PatientsPage from "@/Features/Patients/Pages/PatientsPage";
@@ -132,6 +133,11 @@ export const router = createBrowserRouter([
             handle: { crumb: "Pet" } satisfies RouteHandle,
             children: [
               { index: true, element: <PetProfilePage /> },
+              {
+                path: "care-tasks",
+                element: <CareTasksPage />,
+                handle: { crumb: "Care tasks" } satisfies RouteHandle,
+              },
               {
                 path: "history",
                 element: <HealthHistoryPage />,

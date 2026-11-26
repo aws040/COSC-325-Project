@@ -13,7 +13,7 @@ from Core.ai import rate_limiter
 from Core.config import settings
 from Core.errors import register_error_handlers
 from Core.media import MEDIA_URL, pets_dir
-from Core.routers import assistant, auth, history, messages, pets, users, veterinarians
+from Core.routers import assistant, auth, care_tasks, history, messages, pets, users, veterinarians
 
 app = FastAPI(title="Pet_Website API", version="1.0.0")
 
@@ -38,6 +38,7 @@ app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(users.router, prefix=API_PREFIX)
 app.include_router(veterinarians.router, prefix=API_PREFIX)
 app.include_router(pets.router, prefix=API_PREFIX)
+app.include_router(care_tasks.router, prefix=API_PREFIX)
 app.include_router(history.router, prefix=API_PREFIX)
 app.include_router(messages.router, prefix=API_PREFIX)
 app.include_router(assistant.router, prefix=API_PREFIX)

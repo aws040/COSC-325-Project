@@ -58,6 +58,11 @@ Error format (all errors):
 | GET | `/history/{id}` | Get one entry |
 | PATCH | `/history/{id}` | Update an entry |
 | DELETE | `/history/{id}` | Delete an entry |
+| GET | `/pets/{pet_id}/care-tasks` | List a pet's care tasks |
+| POST | `/pets/{pet_id}/care-tasks` | Create a care task |
+| PATCH | `/pets/{pet_id}/care-tasks/{task_id}` | Edit a care task |
+| POST | `/pets/{pet_id}/care-tasks/{task_id}/complete` | Complete a care task |
+| DELETE | `/pets/{pet_id}/care-tasks/{task_id}` | Delete a care task |
 | GET | `/assistant/status` | Is the AI assistant switched on? (scaffold) |
 | POST | `/assistant/ask` | Ask a question about one of my pets (scaffold) |
 
@@ -359,6 +364,94 @@ Response `204`. Same permission rule as PATCH (`403` if you didn't write it). De
 ### GET `/users/me/patients`
 
 For veterinarians: the pets whose owners have assigned you as their vet, so you can pick one and view or add history. Query: `page`, `limit`. Response `200`: same shape as `GET /pets` (`{ data: [<pet>], page, limit, total }`). Returns an empty list if you aren't a vet.
+
+---
+
+## Care tasks
+
+Care tasks are everyday to-dos managed by the pet's owner. All five endpoints
+require ownership of the pet in the URL. An assigned veterinarian or another
+owner receives `404`, as does a task ID under the wrong pet (even if both pets
+belong to the same owner). Existing health-history permissions are unchanged.
+
+### MVP fields
+
+| Field | Rules |
+|---|---|
+| `id`, `pet_id` | Server-controlled IDs; the pet comes from the URL |
+| `title` | Required, trimmed, 1-150 characters |
+| `notes` | Optional, up to 5,000 characters; blank text becomes `null` |
+| `due_date` | Optional `YYYY-MM-DD` calendar date; past dates are allowed |
+| `completed_at` | Server-controlled UTC timestamp; `null` means open |
+| `created_at`, `updated_at` | Server-controlled UTC timestamps |
+
+The completion timestamp is the source of task status; there is no separate status
+column. Recurrence, reminders, priority, assignment and reopening are outside this
+sprint's MVP. Deleting a pet or its owner cascades to its care tasks.
+
+### GET `/pets/{pet_id}/care-tasks`
+
+Query parameters: `page` (default 1, minimum 1), `limit` (default 20, range 1-100),
+and optional `completed=true|false`. Omit `completed` to list all tasks.
+Results put open tasks first, then earliest due dates, then undated tasks;
+equal dates use ascending ID order. Response uses the existing page envelope:
+`{ "data": [...], "page": 1, "limit": 20, "total": 1 }`.
+
+### POST `/pets/{pet_id}/care-tasks`
+
+Request:
+
+```json
+{ "title": "Refresh water", "notes": "Clean the bowl first.", "due_date": "2026-12-01" }
+```
+
+Response `201`:
+
+```json
+{
+  "id": 1,
+  "pet_id": 3,
+  "title": "Refresh water",
+  "notes": "Clean the bowl first.",
+  "due_date": "2026-12-01",
+  "completed_at": null,
+  "created_at": "2026-11-26T14:00:00Z",
+  "updated_at": "2026-11-26T14:00:00Z"
+}
+```
+
+### PATCH `/pets/{pet_id}/care-tasks/{task_id}`
+
+Accepts any subset of `title`, `notes`, and `due_date`. Omitted fields retain their
+values; `null` clears notes or the date. Title cannot be `null`. Returns the updated
+task with `200`. Completed tasks can still have their details corrected.
+Create and edit reject unknown fields, including attempts to set `pet_id`,
+`owner_id`, or `completed_at`, with the existing `400 VALIDATION_ERROR` format.
+
+### POST `/pets/{pet_id}/care-tasks/{task_id}/complete`
+
+No request body. Sets completion to the current UTC time and returns the task with
+`200`. Repeating the request preserves its original completion timestamp.
+
+### DELETE `/pets/{pet_id}/care-tasks/{task_id}`
+
+Permanently deletes the task. Returns `204`, no body.
+
+### Database setup
+
+For an existing MySQL database, run `database/migrations/004_care_tasks.sql` once
+before using the feature. For a fresh database, `database/schema.sql` already
+includes the table; do not apply the migration again. The API does not auto-create
+tables. The migration adds one table and does not change existing tables or data.
+
+### Frontend
+
+The pet profile's **Care tasks** tab opens `/pets/:petId/care-tasks`. Files follow
+the existing naming standard: `CareTasksApi.ts`, `UseCareTasks.ts` (exports
+`useCareTasks`), and `CareTask.types.ts` under `src/Features/CareTasks/`.
+The page supports list filters, pagination, add/edit, complete, confirmed delete,
+empty states, validation and retrying failures. Due dates display as local
+calendar dates without shifting to the previous day in western time zones.
 
 ---
 
