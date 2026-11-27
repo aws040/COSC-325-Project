@@ -3,9 +3,11 @@ import { ClipboardCheck, Info, Pencil } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { EmptyState } from "@/Components/Feedback/EmptyState";
 import { usePageTitle } from "@/Components/Layout/PageShell";
-import { Button, getButtonClassName } from "@/Components/UI/Button";
+import { Button } from "@/Components/UI/Button";
 import { Badge, Card, CardHeading } from "@/Components/UI/Card";
 import { ROUTES } from "@/Config/Routes";
+import { AppointmentCard } from "@/Features/Appointments/Components/AppointmentCard/AppointmentCard";
+import { useAppointments } from "@/Features/Appointments/Hooks/UseAppointments";
 import { listHistory } from "@/Features/HealthHistory/Api/HistoryApi";
 import {
   describeAuthor,
@@ -13,7 +15,8 @@ import {
 } from "@/Features/HealthHistory/HistoryFormat";
 import type { HistoryEntry } from "@/Features/HealthHistory/Types/History.types";
 import { CareTeamPage } from "@/Features/CareTeam/Pages/CareTeamPage";
-import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
+import { useAuth } from "@/Features/Auth/Hooks/UseAuth";
+import { capitalizeName, describeAge, describeSex } from "@/Lib/Utils/PetFormat";
 import { PetPhoto } from "../Components/PetCard";
 import { PetTabs } from "../Components/PetTabs";
 import { PetForm } from "../Components/PetForm/PetForm";
@@ -35,7 +38,7 @@ export default function PetProfilePage() {
   return <Profile key={id} id={id} />;
 }
 
-function HistoryPreview({ id }: { id: number }) {
+function HistoryPreview({ id, isVet }: { id: number; isVet?: boolean }) {
   const [entry, setEntry] = useState<HistoryEntry | null>(null);
   const [state, setState] = useState("loading");
   useEffect(() => {
@@ -84,20 +87,48 @@ function HistoryPreview({ id }: { id: number }) {
           No health history yet. Care records will appear here as they’re added.
         </p>
       )}
-      <p className={styles.hint}>
-        Clinical records added by your veterinarian can only be changed by that
-        veterinarian.
-      </p>
+      {!isVet && (
+        <p className={styles.hint}>
+          Clinical records added by your veterinarian can only be changed by that
+          veterinarian.
+        </p>
+      )}
     </Card>
   );
 }
 
 function Profile({ id }: { id: number }) {
   const { pet, setPet, error, isLoading, reload } = usePet(id);
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
+  const [appointmentPage, setAppointmentPage] = useState(1);
+  const [appointmentTotal, setAppointmentTotal] = useState<number | null>(null);
+  const appointmentLimit = 12;
+  const {
+    data: appointments,
+    error: appointmentsError,
+    isLoading: appointmentsLoading,
+    reload: reloadAppointments,
+  } = useAppointments({ pet_id: id, page: appointmentPage, limit: appointmentLimit });
+  useEffect(() => {
+    if (appointments) setAppointmentTotal(appointments.total);
+  }, [appointments]);
   const editing = params.get("edit") === "1";
+  const totalAppointments = appointments?.total ?? appointmentTotal ?? 0;
+  const hasAppointments = totalAppointments > 0;
+  const appointmentsTabActive =
+    params.get("tab") === "appointments" && hasAppointments;
+  const appointmentPages = Math.ceil(totalAppointments / appointmentLimit);
+  // Determine if the current user is the assigned vet for this pet
+  const isVet = user?.is_veterinarian === true && pet?.veterinarian?.id === user.id;
   usePageTitle(
-    pet ? ["My Pets", pet.name, ...(editing ? ["Edit profile"] : [])] : null,
+    pet
+      ? [
+          "My Pets",
+          capitalizeName(pet.name),
+          ...(editing ? ["Edit profile"] : appointmentsTabActive ? ["Appointments"] : []),
+        ]
+      : null,
   );
   if (isLoading) return <p role="status">Loading your companion…</p>;
   if (error || !pet)
@@ -120,15 +151,17 @@ function Profile({ id }: { id: number }) {
         onCancel={() => setParams({})}
       />
     );
-  const facts = [
+  const ownerFacts = [
     ["Species / common name", pet.species],
     ["Scientific name", pet.scientific_name],
     [
       `Date of birth${pet.date_of_birth_is_estimate ? " (estimated)" : ""}`,
       pet.date_of_birth && formatEntryDate(pet.date_of_birth),
     ],
-    ["Sex", describeSex(pet.sex)],
     ["Breed / variety", pet.breed],
+  ];
+  const vetFacts = [
+    ["Sex", describeSex(pet.sex)],
     [
       "Last reported weight",
       pet.weight_kg != null
@@ -140,10 +173,10 @@ function Profile({ id }: { id: number }) {
   return (
     <div className={styles.page}>
       <header className={styles.petHeader}>
-        <PetPhoto src={pet.photo_url} name={pet.name} />
+        <PetPhoto src={pet.photo_url} name={capitalizeName(pet.name)} />
         <div className={styles.petIdentity}>
           <div className={styles.nameRow}>
-            <h1>{pet.name}</h1>
+            <h1>{capitalizeName(pet.name)}</h1>
             <Badge>{PET_CATEGORY_LABELS[pet.category]}</Badge>
           </div>
           <p className={styles.subtitle}>
@@ -162,16 +195,75 @@ function Profile({ id }: { id: number }) {
           Edit profile
         </Button>
       </header>
-      <PetTabs petId={id} />
+      <PetTabs petId={id} showAppointments={hasAppointments} />
+      {appointmentsTabActive ? (
+        <section className={styles.stack} aria-labelledby="pet-appointments-heading">
+          <header className={styles.toolbar}>
+            <div>
+              <h2 id="pet-appointments-heading">
+                Appointments for {capitalizeName(pet.name)}
+              </h2>
+              {appointments && (
+                <p>
+                  {appointments.total} {appointments.total === 1 ? "appointment" : "appointments"}
+                </p>
+              )}
+            </div>
+          </header>
+          {appointmentsLoading ? (
+            <p role="status">Loading appointments…</p>
+          ) : appointmentsError ? (
+            <EmptyState
+              title="Couldn’t load appointments"
+              description={appointmentsError.message}
+              action={<Button onClick={reloadAppointments}>Try again</Button>}
+            />
+          ) : appointments?.data.length ? (
+            <ul className={styles.appointmentList}>
+              {appointments.data.map((appointment) => (
+                <li key={appointment.id}>
+                  <AppointmentCard appointment={appointment} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              title="No appointments found"
+              description="Appointments for this pet will appear here."
+            />
+          )}
+          {appointmentPages > 1 && (
+            <nav className={styles.pager} aria-label="Pet appointment pages">
+              <Button
+                variant="secondary"
+                disabled={appointmentPage <= 1}
+                onClick={() => setAppointmentPage(appointmentPage - 1)}
+              >
+                Previous
+              </Button>
+              <span>
+                Page {appointmentPage} of {appointmentPages}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={appointmentPage >= appointmentPages}
+                onClick={() => setAppointmentPage(appointmentPage + 1)}
+              >
+                Next
+              </Button>
+            </nav>
+          )}
+        </section>
+      ) : (
       <div className={styles.columns}>
         <div className={styles.stack}>
           <Card>
             <CardHeading
               title="The basics"
-              action={<Badge>Owner-entered</Badge>}
+              action={<Badge>Owner-managed</Badge>}
             />
             <dl className={styles.facts}>
-              {facts.map(([label, value]) => (
+              {ownerFacts.map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
                   <dd>{value || "Not added"}</dd>
@@ -181,13 +273,41 @@ function Profile({ id }: { id: number }) {
           </Card>
           <Card>
             <CardHeading
-              title="Everyday care"
-              action={<Badge>Owner-entered</Badge>}
+              title="Diet, habitat & handling"
+              action={<Badge>Owner-managed</Badge>}
             />
             <p className={styles.careNotes}>
               {pet.diet || "No diet, habitat or handling notes added yet."}
             </p>
+          </Card>
+          <Card>
+            <CardHeading
+              title="Activity"
+              action={<Badge>Owner-managed</Badge>}
+            />
             <dl className={styles.facts}>
+              <div>
+                <dt>Activity level</dt>
+                <dd>{pet.activity_level || "Not recorded"}</dd>
+              </div>
+              <div>
+                <dt>Activity notes</dt>
+                <dd>{pet.activity_notes || "Not recorded"}</dd>
+              </div>
+            </dl>
+          </Card>
+          <Card>
+            <CardHeading
+              title="Clinical information"
+              action={<Badge>Veterinarian-managed</Badge>}
+            />
+            <dl className={styles.facts}>
+              {vetFacts.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value || "Not added"}</dd>
+                </div>
+              ))}
               <div>
                 <dt>Current medication / supplements</dt>
                 <dd>{pet.medications || "Not reported"}</dd>
@@ -196,36 +316,25 @@ function Profile({ id }: { id: number }) {
                 <dt>Known allergies / sensitivities</dt>
                 <dd>{pet.allergies || "Not reported"}</dd>
               </div>
-              {pet.activity_level && (
-                <div>
-                  <dt>Activity level</dt>
-                  <dd>{pet.activity_level}</dd>
-                </div>
-              )}
-              {pet.activity_notes && (
-                <div>
-                  <dt>Activity notes</dt>
-                  <dd>{pet.activity_notes}</dd>
-                </div>
-              )}
             </dl>
           </Card>
-          <HistoryPreview id={id} />
+          <HistoryPreview id={id} isVet={isVet} />
         </div>
         <aside className={styles.stack}>
-          {pet.veterinarian ? (
+          {!isVet && pet.veterinarian && (
             <CareTeamPage
               vet={pet.veterinarian}
-              petName={pet.name}
+              petName={capitalizeName(pet.name)}
               petId={id}
             />
-          ) : (
+          )}
+          {!isVet && !pet.veterinarian && (
             <Card tone="tint">
               <CardHeading title="A connection to care" />
               <p className={styles.muted}>
                 {pet.veterinarian_name_other
                   ? `Veterinarian: ${pet.veterinarian_name_other}. Connect a registered veterinarian to share care records.`
-                  : "Connect a veterinarian to give your care team access to this pet’s health history."}
+                  : "Connect a veterinarian to give your care team access to this pet's health history."}
               </p>
               <Button
                 variant="secondary"
@@ -235,26 +344,16 @@ function Profile({ id }: { id: number }) {
               </Button>
             </Card>
           )}
-          <Card>
-            <CardHeading title="Care, in one place" />
-            <p className={styles.muted}>
-              Keep track of visits and plan your next check-in with your care
-              team.
+          {!isVet && (
+            <p className={styles.hint}>
+              <Info size={17} aria-hidden="true" />
+              Care and vaccine needs vary by species. Your veterinarian will guide
+              what's relevant for {capitalizeName(pet.name)}.
             </p>
-            <Link
-              className={getButtonClassName({ variant: "ghost" })}
-              to={ROUTES.appointments}
-            >
-              View appointments →
-            </Link>
-          </Card>
-          <p className={styles.hint}>
-            <Info size={17} aria-hidden="true" />
-            Care and vaccine needs vary by species. Your veterinarian will guide
-            what’s relevant for {pet.name}.
-          </p>
+          )}
         </aside>
       </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
+import { Button } from "@/Components/UI/Button";
+import { Select } from "@/Components/UI/Select";
 import { startConversation, type EligiblePet } from "../Api/MessagesApi";
+import styles from "./NewChatForm.module.css";
 
 interface NewChatFormProps {
   userRole: "owner" | "veterinarian";
@@ -52,7 +55,7 @@ export function NewChatForm({ userRole, pets, onCreated }: NewChatFormProps) {
 
   if (eligiblePets.length === 0) {
     return (
-      <p className="text-sm text-gray-500 p-3">
+      <p className={styles.empty}>
         {isVet
           ? "No patients available to message yet."
           : "Assign a veterinarian to one of your pets to start a conversation."}
@@ -61,36 +64,39 @@ export function NewChatForm({ userRole, pets, onCreated }: NewChatFormProps) {
   }
 
   return (
-    <form onSubmit={handleStart} className="p-3 border-b space-y-2">
-      <label className="block text-xs font-medium text-gray-700">
+    <form onSubmit={handleStart} className={styles.form}>
+      <label className={styles.label} htmlFor="new-chat-pet">
         {isVet ? "Message Owner About Patient:" : "Message Vet About:"}
       </label>
-      <select
-        value={selectedPetId || eligiblePets[0]?.id}
-        onChange={(e) => setSelectedPetId(Number(e.target.value))}
-        className="w-full border rounded px-2 py-1.5 text-sm"
-      >
-        {eligiblePets.map((pet) => (
-          <option key={pet.id} value={pet.id}>
-            {isVet && pet.owner_name ? `${pet.name} (Owner: ${pet.owner_name})` : pet.name}
-          </option>
-        ))}
-      </select>
+      <Select
+        id="new-chat-pet"
+        value={String(selectedPetId || eligiblePets[0]?.id)}
+        onChange={(value) => setSelectedPetId(Number(value))}
+        options={eligiblePets.map((pet) => ({
+          value: String(pet.id),
+          label: isVet && pet.owner_name ? `${pet.name} (Owner: ${pet.owner_name})` : pet.name,
+        }))}
+        fullWidth
+        portalMenu
+        variant="field"
+      />
       <input
+        id="new-chat-message"
         type="text"
         value={firstMessage}
         onChange={(e) => setFirstMessage(e.target.value)}
         placeholder="Opening message (optional)..."
-        className="w-full border rounded px-2 py-1.5 text-sm"
+        className={styles.field}
       />
-      {error && <p className="text-xs text-red-600">{error}</p>}
-      <button
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      <Button
         type="submit"
         disabled={submitting}
-        className="w-full py-1.5 bg-blue-600 text-white text-sm rounded disabled:opacity-50"
+        size="sm"
+        className={styles.submit}
       >
         {submitting ? "Starting..." : isVet ? "+ New Owner Chat" : "+ New Vet Chat"}
-      </button>
+      </Button>
     </form>
   );
 }

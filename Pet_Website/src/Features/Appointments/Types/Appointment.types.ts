@@ -3,6 +3,7 @@ import type { Pet, VetBrief } from "@/Features/Pets/Types/Pet.types";
 /** Display contract for the appointment card. */
 export interface Appointment {
   id: number;
+  owner_id: number;
   title: string;
   starts_at: string;
   ends_at: string;
@@ -14,9 +15,22 @@ export interface Appointment {
   veterinarian: VetBrief;
 }
 
+export type AppointmentStatus = Appointment["status"];
+
+export interface AppointmentCreate {
+  pet_id: number;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  time_zone: string;
+  location?: string | null;
+  notes?: string | null;
+}
+
 /** Query parameters for listing appointments. */
 export interface AppointmentListParams {
   page?: number;
   limit?: number;
+  pet_id?: number;
   status?: "confirmed" | "pending" | "cancelled" | "completed";
 }

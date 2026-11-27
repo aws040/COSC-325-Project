@@ -59,6 +59,7 @@ async function setup(
     petError?: boolean;
     photoFails?: boolean;
     liveMessages?: boolean;
+    unreadNotifications?: boolean;
   } = {},
 ) {
   const state = {
@@ -67,6 +68,8 @@ async function setup(
     uploads: 0,
     sends: 0,
     starts: 0,
+    reads: 0,
+    notificationsRead: false,
     failSend: true,
     failPets: Boolean(options.petError),
   };
@@ -92,6 +95,26 @@ async function setup(
         email: "amelia@example.test",
         is_veterinarian: false,
       });
+    if (path === "/notifications") {
+      const unread = options.unreadNotifications && !state.notificationsRead;
+      return json({
+        data: unread
+          ? [
+              {
+                id: 77,
+                type: "message",
+                conversation_id: 1,
+                pet_id: 1,
+                pet_name: "Juniper",
+                sender_name: "Dr. Rivera",
+                body: "Could you review Juniper’s feeding update?",
+                sent_at: "2026-11-13T12:00:00Z",
+              },
+            ]
+          : [],
+        unread_count: unread ? 1 : 0,
+      });
+    }
     if (path === "/veterinarians")
       return json({
         data: [juniper.veterinarian, miso.veterinarian],
@@ -161,8 +184,11 @@ async function setup(
         201,
       );
     }
-    if (options.liveMessages && path.endsWith("/read"))
+    if (options.liveMessages && path.endsWith("/read")) {
+      state.reads++;
+      state.notificationsRead = true;
       return route.fulfill({ status: 204 });
+    }
     if (options.liveMessages && path.endsWith("/messages")) {
       state.sends++;
       if (state.failSend)
@@ -417,6 +443,34 @@ test("a pet-linked conversation does not prevent switching to another thread", a
   await expect(
     page.getByRole("button", { name: "Unread (0)", exact: true }),
   ).toBeVisible();
+});
+
+test("header notification opens its conversation and clears the unread badge", async ({
+  page,
+}) => {
+  const state = await setup(page, {
+    liveMessages: true,
+    unreadNotifications: true,
+  });
+  await page.goto("/");
+
+  await page
+    .getByRole("button", { name: "Notifications (1 unread alert)" })
+    .click();
+  await page
+    .getByRole("link", { name: /Dr\. Rivera · Juniper/ })
+    .click();
+
+  await expect(page).toHaveURL(/\/messages\?pet=1&notification=77/);
+  await expect(
+    page
+      .getByRole("region", { name: "Conversation" })
+      .getByRole("heading", { name: "Juniper", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Notifications", exact: true }),
+  ).toBeVisible();
+  expect(state.reads).toBeGreaterThan(0);
 });
 
 test("long pet details wrap on phones and a microchip with separators saves", async ({

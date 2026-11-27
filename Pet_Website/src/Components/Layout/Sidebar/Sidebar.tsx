@@ -40,7 +40,7 @@ function navItemsFor(user: User): NavItem[] {
       icon: MessagesSquare,
       showsUnread: true,
     },
-    ...(FEATURES.assistant
+    ...(FEATURES.assistant && !user.is_veterinarian
       ? [{ to: ROUTES.assistant, label: "Assistant", icon: Sparkles }]
       : []),
   ];

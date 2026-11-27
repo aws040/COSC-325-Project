@@ -1,7 +1,8 @@
 """Pydantic models: what the API accepts and returns (see docs/api-endpoints.md)."""
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Annotated, Literal, Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (BaseModel, ConfigDict, EmailStr, Field, StringConstraints,
                       ValidationInfo, field_serializer, field_validator, model_validator)
@@ -383,6 +384,81 @@ class HistoryOut(UTCModel):
 
 class HistoryPage(BaseModel):
     data: list[HistoryOut]
+    page: int
+    limit: int
+    total: int
+
+
+# ---------------------------------------------------------------- appointments
+AppointmentStatus = Literal["pending", "confirmed", "cancelled", "completed"]
+AppointmentTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
+
+class AppointmentCreate(BaseModel):
+    pet_id: int
+    title: AppointmentTitle
+    starts_at: datetime
+    ends_at: datetime
+    time_zone: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+    location: Optional[Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]] = None
+    notes: Optional[Annotated[str, StringConstraints(max_length=2000)]] = None
+
+    @field_validator("starts_at", "ends_at")
+    @classmethod
+    def _utc_timestamp(cls, value: datetime) -> datetime:
+        if value.utcoffset() is None:
+            raise ValueError("timestamp must include a UTC offset")
+        return value.astimezone(timezone.utc)
+
+    @field_validator("time_zone")
+    @classmethod
+    def _known_time_zone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError("time_zone must be a valid IANA time zone")
+        return value
+
+    _clean_optional_text = field_validator("location", "notes", mode="before")(_blank_to_none)
+
+    @model_validator(mode="after")
+    def _valid_interval(self):
+        now = datetime.now(timezone.utc)
+        if self.starts_at <= now:
+            raise ValueError("starts_at must be in the future")
+        if self.ends_at <= self.starts_at:
+            raise ValueError("ends_at must be after starts_at")
+        return self
+
+
+class AppointmentStatusUpdate(BaseModel):
+    status: AppointmentStatus
+
+
+class AppointmentPetOut(BaseModel):
+    id: int
+    name: str
+    species: str
+    breed: Optional[str]
+    photo_url: Optional[str]
+
+
+class AppointmentOut(BaseModel):
+    id: int
+    owner_id: int
+    title: str
+    starts_at: str
+    ends_at: str
+    time_zone: str
+    status: AppointmentStatus
+    location: str
+    notes: Optional[str]
+    pet: AppointmentPetOut
+    veterinarian: VetBrief
+
+
+class AppointmentPage(BaseModel):
+    data: list[AppointmentOut]
     page: int
     limit: int
     total: int

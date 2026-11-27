@@ -28,6 +28,15 @@ class Settings(BaseSettings):
     AI_RATE_IP_MAX: int           # max requests per IP per window
     AI_RATE_IP_WINDOW: int        # sliding window in seconds (per IP)
 
+    # Trusted domains for AI web search results. Results from these domains are
+    # prioritized over others. Comma-separated list of domain suffixes (e.g., "avma.org,.edu,.gov").
+    AI_SEARCH_TRUSTED_DOMAINS: str = (
+        "avma.org,vin.com,avma.org,acvs.org,acvim.org,afsah.org,acvsp.org,"
+        "vetstreet.com,petmd.com,akc.org,aspca.org,petfinder.com,webmd.com/pets,"
+        "merckvetmanual.com,msdvetmanual.com,petco.com/pet-health,chewy.com/pet-health,"
+        ".edu,.gov"
+    )
+
     @property
     def media_path(self) -> Path:
         p = Path(self.MEDIA_DIR)
@@ -36,6 +45,15 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def trusted_search_domains(self) -> list[str]:
+        """Return a list of trusted domain suffixes for AI web search results."""
+        return [
+            d.strip().lower()
+            for d in self.AI_SEARCH_TRUSTED_DOMAINS.split(",")
+            if d.strip()
+        ]
 
 
 settings = Settings()

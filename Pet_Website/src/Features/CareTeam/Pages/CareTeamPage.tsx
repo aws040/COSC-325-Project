@@ -4,18 +4,19 @@ import { Card, CardHeading } from "@/Components/UI/Card";
 import { getButtonClassName } from "@/Components/UI/Button";
 import type { VetBrief } from "@/Features/Pets/Types/Pet.types";
 import { ROUTES } from "@/Config/Routes";
+import { capitalizeName, formatVetName } from "@/Lib/Utils/PetFormat";
 import styles from "./CareTeamPage.module.css";
 
 export function VeterinarianIdentity({ vet }: { vet: VetBrief }) {
   return (
     <div className={styles.identity}>
       <span className={styles.avatar} aria-hidden="true">
-        {vet.first_name.charAt(0)}
-        {vet.last_name.charAt(0)}
+        {capitalizeName(vet.first_name).charAt(0)}
+        {capitalizeName(vet.last_name).charAt(0)}
       </span>
       <div>
         <p className={styles.name}>
-          Dr. {vet.first_name} {vet.last_name}
+          {formatVetName(vet.first_name, vet.last_name)}
         </p>
         <p className={styles.meta}>
           {[vet.specialty, vet.clinic_name].filter(Boolean).join(" · ") ||

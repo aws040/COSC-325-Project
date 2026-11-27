@@ -3,7 +3,7 @@ import { ArrowUpRight, PawPrint } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card } from "@/Components/UI/Card";
 import { ROUTES } from "@/Config/Routes";
-import { describeAge } from "@/Lib/Utils/PetFormat";
+import { capitalizeName, describeAge } from "@/Lib/Utils/PetFormat";
 import { PET_CATEGORY_LABELS, type Pet } from "../../Types/Pet.types";
 import styles from "./PetCard.module.css";
 
@@ -36,11 +36,12 @@ export function PetPhoto({
 }
 
 export function PetCard({ pet }: { pet: Pet }) {
+  const displayName = capitalizeName(pet.name);
   return (
     <Card className={styles.card}>
-      <PetPhoto src={pet.photo_url} name={pet.name} />
+      <PetPhoto src={pet.photo_url} name={displayName} />
       <div className={styles.body}>
-        <h2>{pet.name}</h2>
+        <h2>{displayName}</h2>
         <p>
           {[PET_CATEGORY_LABELS[pet.category], pet.breed || pet.species].join(
             " · ",
@@ -58,7 +59,7 @@ export function PetCard({ pet }: { pet: Pet }) {
         <Link
           className={styles.link}
           to={ROUTES.pet(pet.id)}
-          aria-label={`View ${pet.name}’s profile`}
+          aria-label={`View ${displayName}’s profile`}
         >
           View profile <ArrowUpRight size={16} aria-hidden="true" />
         </Link>

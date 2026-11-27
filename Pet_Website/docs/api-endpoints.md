@@ -58,6 +58,12 @@ Error format (all errors):
 | GET | `/history/{id}` | Get one entry |
 | PATCH | `/history/{id}` | Update an entry |
 | DELETE | `/history/{id}` | Delete an entry |
+| GET | `/appointments` | List appointments for me or my assigned patients |
+| POST | `/appointments` | Request an appointment for one of my pets |
+| GET | `/appointments/{id}` | Get one appointment |
+| PATCH | `/appointments/{id}` | Change an appointment's status |
+| GET | `/notifications` | List recent unread messages and appointment alerts |
+| POST | `/notifications/{id}/read` | Mark an appointment alert read |
 | GET | `/pets/{pet_id}/care-tasks` | List a pet's care tasks |
 | POST | `/pets/{pet_id}/care-tasks` | Create a care task |
 | PATCH | `/pets/{pet_id}/care-tasks/{task_id}` | Edit a care task |
@@ -65,6 +71,36 @@ Error format (all errors):
 | DELETE | `/pets/{pet_id}/care-tasks/{task_id}` | Delete a care task |
 | GET | `/assistant/status` | Is the AI assistant switched on? (scaffold) |
 | POST | `/assistant/ask` | Ask a question about one of my pets (scaffold) |
+
+---
+
+## Notifications
+
+### GET `/notifications`
+
+Returns up to 10 most recent unread messages and appointment alerts, plus the total unread count:
+
+```json
+{
+  "data": [
+    {
+      "id": 42,
+      "type": "message",
+      "conversation_id": 7,
+      "pet_id": 3,
+      "pet_name": "Biscuit",
+      "sender_name": "Dr. Smith",
+      "body": "I reviewed the update.",
+      "sent_at": "2026-11-25T12:00:00Z"
+    }
+  ],
+  "unread_count": 1
+}
+```
+
+Appointment alerts use `type` values `appointment_request`, `appointment_reminder_24h`, or `appointment_reminder_30m`, include `appointment_id` instead of `conversation_id`, and have the same pet/sender/body/time fields. Request alerts go to the pet's assigned veterinarian. Reminder alerts go to both participants for confirmed appointments, once 24 hours and once 30 minutes before the start time.
+
+Message alerts are derived from unread messages; mark them read with `POST /conversations/{id}/read`. `POST /notifications/{id}/read` marks an appointment alert read and only succeeds for its recipient (`404` otherwise). Both operations return `204`.
 
 ---
 
@@ -367,6 +403,62 @@ For veterinarians: the pets whose owners have assigned you as their vet, so you 
 
 ---
 
+## Appointments
+
+An owner can request a visit only for their own pet with a registered veterinarian assigned. The veterinarian is taken from the pet, not from the request body. Requests are `pending` until that veterinarian confirms or declines; the API does not claim to know clinic availability. Requests overlapping a pending or confirmed appointment for the same veterinarian return `409`.
+
+### GET `/appointments`
+
+Lists records where the authenticated user is the pet owner or assigned veterinarian. Query: `page` (default 1), `limit` (default 20, max 100), optional `status` (`pending`, `confirmed`, `cancelled`, or `completed`), and optional `pet_id` to limit results to one pet. Upcoming visits appear first. Response `200`: `{ "data": [<appointment>], "page": 1, "limit": 20, "total": 1 }`.
+
+### POST `/appointments`
+
+Request:
+
+```json
+{
+  "pet_id": 12,
+  "title": "Annual checkup",
+  "starts_at": "2026-12-10T15:00:00Z",
+  "ends_at": "2026-12-10T15:30:00Z",
+  "time_zone": "America/New_York",
+  "location": "Fairland Animal Clinic",
+  "notes": "Bring vaccination records"
+}
+```
+
+Both timestamps must include an offset, represent a future interval, and are stored as UTC; `time_zone` is a validated IANA zone used for display. `location` and `notes` are optional; location defaults to the veterinarian's clinic. Response `201`: the created appointment, with status `pending` and pet/veterinarian summaries. Errors: `400` invalid time, zone, or pet without an assigned veterinarian; `404` pet not found or not owned by the caller; `409` overlapping active request/appointment.
+
+### GET `/appointments/{id}`
+
+Response `200`: the appointment object. Returns `404` if it does not exist or the caller is neither its owner nor assigned veterinarian.
+
+### PATCH `/appointments/{id}`
+
+Send `{ "status": "..." }`. The owner may cancel a future pending or confirmed visit. The assigned veterinarian may confirm/decline pending requests, cancel confirmed visits, or mark a started confirmed visit completed. Invalid transitions return `400`; a participant without permission returns `403`.
+
+Appointment object:
+
+```json
+{
+  "id": 52,
+  "owner_id": 3,
+  "title": "Annual checkup",
+  "starts_at": "2026-12-10T15:00:00Z",
+  "ends_at": "2026-12-10T15:30:00Z",
+  "time_zone": "America/New_York",
+  "status": "pending",
+  "location": "Fairland Animal Clinic",
+  "notes": "Bring vaccination records",
+  "pet": { "id": 12, "name": "Juniper", "species": "Ball Python", "breed": null, "photo_url": null },
+  "veterinarian": { "id": 7, "first_name": "Priya", "last_name": "Shah", "clinic_name": "Fairland Animal Clinic", "specialty": "Small animals" }
+}
+```
+
+Fresh databases include `appointments` and `appointment_notifications` in `database/schema.sql`; existing databases must run `database/migrations/004_appointments.sql` and `database/migrations/005_appointment_notifications.sql` once, in order.
+
+---
+
 ## Care tasks
 
 Care tasks are everyday to-dos managed by the pet's owner. All five endpoints
@@ -493,6 +585,7 @@ Only the pet's **owner** can ask about it (anyone else gets `404`).
 | `src/features/careTeam/api/` | `/veterinarians` |
 | `src/features/healthHistory/api/` | `/pets/{id}/history`, `/history/{id}` |
 | `src/features/patients/api/` | `/users/me/patients` |
+| `src/features/appointments/api/appointmentsApi.ts` | `/appointments`, `/appointments/{id}` |
 | `src/features/auth/api/authApi.ts` | `/auth/*`, `/users/me` (who owns the stored token) |
 | `src/features/assistant/api/` | `/assistant/status`, `/assistant/ask` |
 | `src/lib/api/endpoints.ts` | the base paths above, as constants |

@@ -73,17 +73,22 @@ def test_invalid_values_are_rejected(client, override):
 
 
 def test_weight_without_a_date_means_today_and_clearing_clears_the_date(client):
-    a, _ = register(client, "a@example.com")
-    pet_id = make_pet(client, a, category="dog", weight_kg=2.5, weight_recorded_on=past(10))
+    from tests.helpers import make_vet
+    owner, _ = register(client, "owner@example.com")
+    vet, vet_id = register(client, "vet@example.com")
+    make_vet(client, vet)
+    pet_id = make_pet(client, owner, category="dog", weight_kg=2.5, weight_recorded_on=past(10),
+                      veterinarian_id=vet_id)
     url = f"{API}/pets/{pet_id}"
 
-    r = client.patch(url, json={"weight_kg": 2.8}, headers=a)
+    # Weight is vet-managed: the vet updates it
+    r = client.patch(url, json={"weight_kg": 2.8}, headers=vet)
     assert r.json()["weight_kg"] == 2.8 and r.json()["weight_recorded_on"] == date.today().isoformat()
 
-    r = client.patch(url, json={"weight_kg": None}, headers=a)
+    r = client.patch(url, json={"weight_kg": None}, headers=vet)
     assert r.json()["weight_kg"] is None and r.json()["weight_recorded_on"] is None
 
-    r = client.patch(url, json={"weight_recorded_on": past(1)}, headers=a)  # date but no weight
+    r = client.patch(url, json={"weight_recorded_on": past(1)}, headers=vet)  # date but no weight
     assert r.status_code == 400
 
 

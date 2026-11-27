@@ -1,6 +1,9 @@
 import { Bell, ChevronDown, LogOut, Menu } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ROUTES } from "@/Config/Routes";
 import type { User } from "@/Features/Auth/Types/Auth.types";
+import type { AppNotification } from "@/Features/Notifications/Types/Notification.types";
 import styles from "./Header.module.css";
 import { getFullName, getInitials } from "./UserDisplay";
 
@@ -12,7 +15,9 @@ interface HeaderProps {
   /** Mobile only: opens the sidebar drawer */
   onMenuClick: () => void;
   navOpen: boolean;
-  hasNotifications?: boolean;
+  notifications: AppNotification[];
+  unreadNotificationCount: number;
+  onNotificationSelected: (notification: AppNotification) => void;
 }
 
 export function Header({
@@ -21,19 +26,28 @@ export function Header({
   onLogout,
   onMenuClick,
   navOpen,
-  hasNotifications = false,
+  notifications,
+  unreadNotificationCount,
+  onNotificationSelected,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const notificationsRef = useRef<HTMLDivElement>(null);
 
-  // Close the account menu when clicking elsewhere or pressing Escape.
+  // Close either popover when clicking elsewhere or pressing Escape.
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !notificationsOpen) return;
     const onMouseDown = (e: MouseEvent) => {
       if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+      if (!notificationsRef.current?.contains(e.target as Node))
+        setNotificationsOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setNotificationsOpen(false);
+      }
     };
     document.addEventListener("mousedown", onMouseDown);
     document.addEventListener("keydown", onKeyDown);
@@ -41,7 +55,11 @@ export function Header({
       document.removeEventListener("mousedown", onMouseDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, notificationsOpen]);
+
+  const notificationLabel = unreadNotificationCount
+    ? `Notifications (${unreadNotificationCount} unread ${unreadNotificationCount === 1 ? "alert" : "alerts"})`
+    : "Notifications";
 
   return (
     <header className={styles.header}>
@@ -69,15 +87,85 @@ export function Header({
       </div>
 
       <div className={styles.right}>
-        {/* TODO: wire up when notifications exist. */}
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={hasNotifications ? "Notifications (new)" : "Notifications"}
-        >
-          <Bell size={20} strokeWidth={1.6} aria-hidden="true" />
-          {hasNotifications ? <span className={styles.dot} aria-hidden="true" /> : null}
-        </button>
+        <div className={styles.notifications} ref={notificationsRef}>
+          <button
+            type="button"
+            className={styles.iconButton}
+            onClick={() => {
+              setNotificationsOpen((open) => !open);
+              setMenuOpen(false);
+            }}
+            aria-label={notificationLabel}
+            aria-expanded={notificationsOpen}
+            aria-controls="notifications-menu"
+          >
+            <Bell size={20} strokeWidth={1.6} aria-hidden="true" />
+            {unreadNotificationCount > 0 ? (
+              <span className={styles.countBadge} aria-hidden="true">
+                {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+              </span>
+            ) : null}
+          </button>
+
+          {notificationsOpen ? (
+            <div
+              id="notifications-menu"
+              className={styles.notificationsPopover}
+              role="region"
+              aria-label="Notifications"
+            >
+              <div className={styles.notificationsHeading}>
+                <h2>Notifications</h2>
+                <p>
+                  {unreadNotificationCount > 0
+                    ? `${unreadNotificationCount} unread ${unreadNotificationCount === 1 ? "alert" : "alerts"}`
+                    : "You’re all caught up."}
+                </p>
+              </div>
+              {notifications.length > 0 ? (
+                <ul className={styles.notificationList}>
+                  {notifications.map((notification) => {
+                    const isMessage = notification.type === "message";
+                    const href = isMessage
+                      ? `${ROUTES.messages}?pet=${notification.pet_id}&notification=${notification.id}`
+                      : ROUTES.appointments;
+                    return (
+                      <li key={`${notification.type}-${notification.id}`}>
+                        <Link
+                          to={href}
+                          className={styles.notificationItem}
+                          onClick={() => {
+                            setNotificationsOpen(false);
+                            onNotificationSelected(notification);
+                          }}
+                        >
+                          <strong>
+                            {notification.sender_name} · {notification.pet_name}
+                          </strong>
+                          <span className={styles.notificationBody}>
+                            {notification.body}
+                          </span>
+                          <time dateTime={notification.sent_at}>
+                            {new Date(notification.sent_at).toLocaleString([], {
+                              month: "short",
+                              day: "numeric",
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </time>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className={styles.emptyNotifications}>
+                  New messages and appointment updates will show up here.
+                </p>
+              )}
+            </div>
+          ) : null}
+        </div>
 
         <span className={styles.divider} aria-hidden="true" />
 

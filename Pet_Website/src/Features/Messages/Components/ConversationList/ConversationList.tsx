@@ -1,14 +1,17 @@
 import type { Conversation } from "../../Types/Message.types";
+import { capitalizeName, formatVetName } from "@/Lib/Utils/PetFormat";
 import styles from "../../Pages/ConversationsPage.module.css";
 
 export function ConversationList({
   conversations,
   selectedId,
   onSelect,
+  isVeterinarian,
 }: {
   conversations: Conversation[];
   selectedId: number | null;
   onSelect: (conversation: Conversation) => void;
+  isVeterinarian: boolean;
 }) {
   return (
     <ul className={styles.conversationList}>
@@ -23,7 +26,7 @@ export function ConversationList({
               onClick={() => onSelect(c)}
             >
               <span className={styles.conversationName}>
-                Dr. {c.veterinarian.first_name} {c.veterinarian.last_name}
+                {capitalizeName(c.pet.name)}
                 {c.unread_count > 0 && (
                   <span
                     className={styles.unreadDot}
@@ -31,7 +34,11 @@ export function ConversationList({
                   />
                 )}
               </span>
-              <span className={styles.about}>About {c.pet.name}</span>
+              <span className={styles.about}>
+                {isVeterinarian
+                  ? c.owner_name
+                  : formatVetName(c.veterinarian.first_name, c.veterinarian.last_name)}
+              </span>
               <span className={styles.snippet}>
                 {last?.body ?? "Start a conversation with your care team."}
               </span>

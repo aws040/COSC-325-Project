@@ -3,6 +3,8 @@
 Run from the project root:   uvicorn Main:app --reload
 Interactive API docs:        http://127.0.0.1:8000/docs
 """
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -13,7 +15,28 @@ from Core.ai import rate_limiter
 from Core.config import settings
 from Core.errors import register_error_handlers
 from Core.media import MEDIA_URL, pets_dir
-from Core.routers import assistant, auth, care_tasks, history, messages, pets, users, veterinarians
+from Core.notifications.appointment_reminders import run_appointment_reminder_worker
+from Core.routers import (
+    appointments,
+    assistant,
+    auth,
+   care_tasks, history,
+    messages,
+    notifications,
+    pets,
+    users,
+    veterinarians,
+)
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    reminder_task = asyncio.create_task(run_appointment_reminder_worker())
+    try:
+        yield
+    finally:
+        reminder_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await reminder_task
 
 app = FastAPI(title="Pet_Website API", version="1.0.0")
 
@@ -41,6 +64,8 @@ app.include_router(pets.router, prefix=API_PREFIX)
 app.include_router(care_tasks.router, prefix=API_PREFIX)
 app.include_router(history.router, prefix=API_PREFIX)
 app.include_router(messages.router, prefix=API_PREFIX)
+app.include_router(notifications.router, prefix=API_PREFIX)
+app.include_router(appointments.router, prefix=API_PREFIX)
 app.include_router(assistant.router, prefix=API_PREFIX)
 
 # Uploaded pet photos. Files get random names, and <img> tags can't send a login token,

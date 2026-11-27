@@ -3,7 +3,7 @@ for the tables on MySQL (the app does NOT create tables from here; only the test
 from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import (BigInteger, Boolean, Date, DateTime, Enum, FetchedValue,
+from sqlalchemy import (BigInteger, Boolean, CheckConstraint, Date, DateTime, Enum, FetchedValue, Index,
                         ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -15,6 +15,9 @@ ID = BigInteger().with_variant(Integer, "sqlite")
 
 PET_CATEGORIES = ("dog", "cat", "bird", "small_mammal", "reptile", "other")
 HISTORY_TYPES = ("vaccination", "checkup", "illness", "medication", "surgery", "other")
+APPOINTMENT_STATUSES = ("pending", "confirmed", "cancelled", "completed")
+APPOINTMENT_NOTIFICATION_TYPES = (
+    "appointment_request", "appointment_reminder_24h", "appointment_reminder_30m")
 
 
 class User(Base):
@@ -170,3 +173,62 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
 
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
+
+
+class Appointment(Base):
+    __tablename__ = "appointments"
+
+    id: Mapped[int] = mapped_column(ID, primary_key=True, autoincrement=True)
+    pet_id: Mapped[int] = mapped_column(ID, ForeignKey("pets.id", ondelete="CASCADE"), nullable=False)
+    owner_id: Mapped[int] = mapped_column(ID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    veterinarian_id: Mapped[int] = mapped_column(
+        ID, ForeignKey("veterinarian_profiles.user_id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(100), nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    time_zone: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(
+        Enum(*APPOINTMENT_STATUSES, name="appointment_status"), nullable=False,
+        default="pending", server_default="pending")
+    location: Mapped[str] = mapped_column(String(200), nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), server_onupdate=FetchedValue())
+
+    __table_args__ = (
+        CheckConstraint("ends_at > starts_at", name="chk_appointments_time"),
+        Index("idx_appointments_owner_start", "owner_id", "starts_at"),
+        Index("idx_appointments_vet_start", "veterinarian_id", "starts_at"),
+    )
+
+    pet: Mapped["Pet"] = relationship(lazy="joined")
+    veterinarian: Mapped["VeterinarianProfile"] = relationship(lazy="joined")
+
+
+class AppointmentNotification(Base):
+    __tablename__ = "appointment_notifications"
+
+    id: Mapped[int] = mapped_column(ID, primary_key=True, autoincrement=True)
+    appointment_id: Mapped[int] = mapped_column(
+        ID, ForeignKey("appointments.id", ondelete="CASCADE"), nullable=False)
+    recipient_id: Mapped[int] = mapped_column(
+        ID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    notification_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint(
+            "notification_type IN ('appointment_request', 'appointment_reminder_24h', "
+            "'appointment_reminder_30m')",
+            name="chk_appointment_notification_type"),
+        UniqueConstraint(
+            "appointment_id", "recipient_id", "notification_type",
+            name="uq_appointment_notification_recipient_type"),
+        Index("idx_appointment_notifications_recipient_read", "recipient_id", "is_read", "created_at"),
+    )
+
+    appointment: Mapped["Appointment"] = relationship()
+    recipient: Mapped["User"] = relationship()

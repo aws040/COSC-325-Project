@@ -135,7 +135,7 @@ def test_vet_records_stay_locked_after_the_vet_is_unassigned(client):
                         headers=vet).status_code == 404
 
 
-def test_assigned_vet_can_read_the_pet_but_not_change_it(client):
+def test_assigned_vet_can_read_the_pet_and_update_vet_fields(client):
     owner, _ = register(client, "owner@example.com")
     vet, vet_id = register(client, "vet@example.com")
     other_vet, _ = register(client, "other@example.com")
@@ -143,10 +143,60 @@ def test_assigned_vet_can_read_the_pet_but_not_change_it(client):
     make_vet(client, other_vet)
     pet_id = make_pet(client, owner, veterinarian_id=vet_id)
 
+    # Vet can read the pet
     assert client.get(f"{API}/pets/{pet_id}", headers=vet).status_code == 200
-    assert client.patch(f"{API}/pets/{pet_id}", json={"name": "x"}, headers=vet).status_code == 404
+
+    # Vet can update vet-managed fields (sex, allergies, medications, weight, microchip)
+    r = client.patch(f"{API}/pets/{pet_id}", json={"weight_kg": 5.0, "allergies": "Penicillin",
+                     "sex": "male", "microchip_number": "985112000123456"},
+                     headers=vet)
+    assert r.status_code == 200
+    assert r.json()["weight_kg"] == 5.0
+    assert r.json()["allergies"] == "Penicillin"
+    assert r.json()["sex"] == "male"
+    assert r.json()["microchip_number"] == "985112000123456"
+
+    # Vet cannot update owner-managed fields (name, date_of_birth, with_you_since, diet, veterinarian_id)
+    r = client.patch(f"{API}/pets/{pet_id}", json={"name": "Hacked", "diet": "Vet diet",
+                     "with_you_since": "2020-01-01"}, headers=vet)
+    assert r.status_code == 200
+    assert r.json()["name"] != "Hacked"  # silently ignored
+    assert r.json()["diet"] is None  # unchanged (owner-managed)
+
+    # Vet can update shared fields (species, breed, activity_level, etc.)
+    r = client.patch(f"{API}/pets/{pet_id}", json={"breed": "Labrador", "activity_level": "high"},
+                     headers=vet)
+    assert r.status_code == 200
+    assert r.json()["breed"] == "Labrador"
+    assert r.json()["activity_level"] == "high"
+
+    # Vet cannot delete the pet
     assert client.delete(f"{API}/pets/{pet_id}", headers=vet).status_code == 404
+
+    # Unrelated vet has no access at all
     assert client.get(f"{API}/pets/{pet_id}", headers=other_vet).status_code == 404
+
+    # Owner cannot update vet-managed fields
+    r = client.patch(f"{API}/pets/{pet_id}", json={"weight_kg": 1.0, "allergies": "Owner hack",
+                     "sex": "female", "microchip_number": "000000000000000"},
+                     headers=owner)
+    assert r.status_code == 200
+    assert r.json()["weight_kg"] == 5.0  # unchanged
+    assert r.json()["allergies"] == "Penicillin"  # unchanged
+    assert r.json()["sex"] == "male"  # unchanged
+    assert r.json()["microchip_number"] == "985112000123456"  # unchanged
+
+    # Owner can update owner-managed fields
+    r = client.patch(f"{API}/pets/{pet_id}", json={"name": "Renamed", "diet": "Owner diet"},
+                     headers=owner)
+    assert r.status_code == 200
+    assert r.json()["name"] == "Renamed"
+    assert r.json()["diet"] == "Owner diet"
+
+    # Owner can update shared fields
+    r = client.patch(f"{API}/pets/{pet_id}", json={"breed": "Golden Retriever"}, headers=owner)
+    assert r.status_code == 200
+    assert r.json()["breed"] == "Golden Retriever"
 
 
 def test_vet_loses_access_when_unassigned(client):

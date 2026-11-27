@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { Select } from "@/Components/UI/Select";
 import buttons from "@/Features/HealthHistory/Components/HistoryButtons.module.css";
 import { describeError, todayISO } from "@/Features/HealthHistory/HistoryFormat";
 import { ENTRY_TYPES, ENTRY_TYPE_LABELS } from "@/Features/HealthHistory/Types/History.types";
@@ -97,20 +98,15 @@ export function HistoryEntryForm({ initial, onSubmit, onCancel }: HistoryEntryFo
           <label htmlFor={id("type")} className={styles.label}>
             Type *
           </label>
-          <select
+          <Select
             id={id("type")}
             className={styles.input}
             value={entryType}
-            onChange={(e) => setEntryType(e.target.value as EntryType)}
+            options={ENTRY_TYPES.map((type) => ({ value: type, label: ENTRY_TYPE_LABELS[type] }))}
+            onChange={(val) => setEntryType(val as EntryType)}
             aria-invalid={Boolean(errors.entry_type)}
             aria-describedby={describedBy("entry_type")}
-          >
-            {ENTRY_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {ENTRY_TYPE_LABELS[type]}
-              </option>
-            ))}
-          </select>
+          />
           {errors.entry_type ? (
             <p id={id("entry_type-error")} className={styles.error}>
               {errors.entry_type}

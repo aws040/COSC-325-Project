@@ -35,6 +35,12 @@
   gap: var(--space-5);
   list-style: none;
 }
+.appointmentList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  list-style: none;
+}
 .toolbar select {
   padding: 10px 32px 10px 12px;
   border: 1px solid var(--border-strong);

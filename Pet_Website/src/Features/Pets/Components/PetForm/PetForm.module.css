@@ -47,6 +47,29 @@
 .field input:disabled {
   background: var(--bg-page);
 }
+.readOnlyInput {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: default;
+}
+.readOnlyInput:disabled {
+  cursor: default;
+}
+/* Higher specificity to override .field input and .field textarea base styles */
+.field input.readOnlyInput,
+.field textarea.readOnlyInput {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
+  cursor: default;
+}
 .field input[aria-invalid="true"] {
   border-color: var(--danger);
 }
@@ -117,6 +140,76 @@
   color: var(--text-subtle);
   font-size: var(--text-xs);
   margin-top: var(--space-3);
+}
+
+/* Sex dropdown */
+.sexDropdown {
+  position: relative;
+}
+.sexDropdownBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--bg-surface);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.sexDropdownBtn:hover {
+  border-color: var(--accent);
+  background: var(--bg-muted);
+}
+.sexDropdownBtn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.sexDropdownLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sexDropdownMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+.sexDropdownItem {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.sexDropdownItem:hover {
+  background: var(--bg-muted);
+}
+.sexDropdownItemActive {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
 }
 .footer {
   display: flex;

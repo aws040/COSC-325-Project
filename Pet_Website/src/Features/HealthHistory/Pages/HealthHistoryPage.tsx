@@ -2,8 +2,10 @@ import { Info, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EmptyState } from "@/Components/Feedback/EmptyState";
+import { Select } from "@/Components/UI/Select";
 import { usePageTitle } from "@/Components/Layout/PageShell";
 import { ROUTES } from "@/Config/Routes";
+import { useAppointments } from "@/Features/Appointments/Hooks/UseAppointments";
 import { HistoryEntryForm } from "@/Features/HealthHistory/Components/HistoryEntryForm";
 import { HistoryEntryTile } from "@/Features/HealthHistory/Components/HistoryEntryTile";
 import buttons from "@/Features/HealthHistory/Components/HistoryButtons.module.css";
@@ -19,7 +21,7 @@ import type {
 import { PetTabs } from "@/Features/Pets/Components/PetTabs";
 import { PET_CATEGORY_LABELS } from "@/Features/Pets/Types/Pet.types";
 import type { Pet } from "@/Features/Pets/Types/Pet.types";
-import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
+import { capitalizeName, describeAge, describeSex } from "@/Lib/Utils/PetFormat";
 import styles from "./HealthHistoryPage.module.css";
 
 const PAGE_SIZE = 10;
@@ -49,6 +51,7 @@ function PetHeader({ pet }: { pet: Pet }) {
     describeAge(pet.age),
     describeSex(pet.sex),
   ].filter(Boolean);
+  const displayName = capitalizeName(pet.name);
 
   return (
     <header className={styles.petHeader}>
@@ -56,12 +59,12 @@ function PetHeader({ pet }: { pet: Pet }) {
         <img className={styles.photo} src={pet.photo_url} alt="" />
       ) : (
         <span className={styles.photoFallback} aria-hidden="true">
-          {pet.name.charAt(0).toUpperCase()}
+          {displayName.charAt(0)}
         </span>
       )}
       <div>
         <div className={styles.nameRow}>
-          <h1 className={styles.petName}>{pet.name}</h1>
+          <h1 className={styles.petName}>{displayName}</h1>
           <span className={styles.pill}>{PET_CATEGORY_LABELS[pet.category]}</span>
         </div>
         <p className={styles.petDetails}>{details.join(" · ")}</p>
@@ -72,6 +75,7 @@ function PetHeader({ pet }: { pet: Pet }) {
 
 function HistoryView({ petId }: { petId: number }) {
   const { pet, error: petError, isLoading: petLoading } = usePetSummary(petId);
+  const { data: appointments } = useAppointments({ pet_id: petId, limit: 1 });
 
   const [filter, setFilter] = useState<EntryType | "all">("all");
   const [page, setPage] = useState(1);
@@ -137,7 +141,7 @@ function HistoryView({ petId }: { petId: number }) {
   return (
     <div className={styles.page}>
       {pet ? <PetHeader pet={pet} /> : petLoading ? <p role="status">Loading…</p> : null}
-      <PetTabs petId={petId} />
+      <PetTabs petId={petId} showAppointments={(appointments?.total ?? 0) > 0} />
 
       <section aria-labelledby="history-heading" className={styles.section}>
         <div className={styles.toolbar}>
@@ -145,22 +149,16 @@ function HistoryView({ petId }: { petId: number }) {
             Health history
           </h2>
           <div className={styles.toolbarControls}>
-            <label className="visually-hidden" htmlFor="history-filter">
-              Filter by type
-            </label>
-            <select
+            <Select
               id="history-filter"
-              className={styles.filter}
+              aria-label="Filter by type"
               value={filter}
-              onChange={(e) => changeFilter(e.target.value as EntryType | "all")}
-            >
-              <option value="all">All entries</option>
-              {ENTRY_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {ENTRY_TYPE_LABELS[type]}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "all", label: "All entries" },
+                ...ENTRY_TYPES.map((type) => ({ value: type, label: ENTRY_TYPE_LABELS[type] })),
+              ]}
+              onChange={(val) => changeFilter(val as EntryType | "all")}
+            />
             <button
               type="button"
               className={`${buttons.button} ${buttons.primary}`}

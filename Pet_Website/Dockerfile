@@ -29,8 +29,12 @@ EXPOSE 5173
 # Run the startup script
 CMD ["./start.sh"]
 
-#build command for docker
-#docker build -t dual-showcase .
+# Build command for docker
+# docker build -t dual-showcase .
 
-#Start command for docker
-#docker run -d --restart unless-stopped --name active-showcase --env-file .env -p 80:5173 dual-showcase
+# Start command for docker (with persistent media storage)
+# The -v flag mounts the host's media/ folder so pet photos survive container rebuilds.
+# On Linux/macOS, use an absolute path like $(pwd)/media:/app/media
+# On Windows PowerShell, use: docker run -d --restart unless-stopped --name active-showcase --env-file .env -p 80:5173 -p 127.0.0.1:8000:8000 -v ${PWD}/media:/app/media dual-showcase
+# On Windows CMD, use: docker run -d --restart unless-stopped --name active-showcase --env-file .env -p 80:5173 -p 127.0.0.1:8000:8000 -v %CD%/media:/app/media dual-showcase
+# Your MySQL database runs on your external web server — no database volume mount is needed.

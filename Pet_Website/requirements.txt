@@ -5,6 +5,7 @@ pymysql>=1.1
 cryptography>=42        # PyMySQL needs this for MySQL 8 password auth
 pydantic[email]>=2.6
 pydantic-settings>=2.2
+tzdata>=2024.1            # IANA time zones for ZoneInfo on Windows
 PyJWT>=2.8
 bcrypt>=4.1
 Pillow>=10.3          # re-encodes uploaded photos (strips GPS data, shrinks them)

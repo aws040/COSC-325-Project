@@ -10,3 +10,7 @@ __pycache__/
 .vscode/
 dist/
 build/
+
+# Ignore uploaded media — photos are stored on the host via a volume mount,
+# not baked into the image.
+media/

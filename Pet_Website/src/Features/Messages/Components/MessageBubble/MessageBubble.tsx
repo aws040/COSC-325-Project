@@ -3,11 +3,11 @@ import styles from "./MessageBubble.module.css";
 
 export function MessageBubble({
   message,
-  veterinarianName,
+  senderName,
   preview = false,
 }: {
   message: Message;
-  veterinarianName: string;
+  senderName: string;
   preview?: boolean;
 }) {
   const outgoing = message.sender === "you";
@@ -15,7 +15,7 @@ export function MessageBubble({
     <div className={`${styles.message} ${outgoing ? styles.outgoing : ""}`}>
       <p className={styles.body}>{message.body}</p>
       <p className={styles.meta}>
-        {outgoing ? "You" : veterinarianName} ·{" "}
+        {outgoing ? "You" : senderName} ·{" "}
         <time dateTime={message.sent_at}>
           {new Date(message.sent_at).toLocaleTimeString([], {
             hour: "numeric",

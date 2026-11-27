@@ -29,6 +29,7 @@
   --bg-sidebar: var(--green-900);
   --bg-tint: var(--sage-100);
   --bg-nav-active: var(--green-700);
+  --bg-muted: var(--line-200);
   --text-primary: var(--ink-900);
   --text-muted: var(--ink-600);
   --text-subtle: var(--ink-500);
@@ -73,9 +74,11 @@
   --space-16: 4rem;
 
   /* ---- Shape ---- */
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
+  --radius-full: 999px;
   --radius-pill: 999px;
   --shadow-card: 0 1px 2px rgba(28, 51, 41, 0.05);
   --shadow-popover: 0 8px 24px rgba(28, 51, 41, 0.14);

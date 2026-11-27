@@ -13,10 +13,14 @@ import { Button, getButtonClassName } from "@/Components/UI/Button";
 import { Badge, Card } from "@/Components/UI/Card";
 import { ROUTES } from "@/Config/Routes";
 import { useAuth } from "@/Features/Auth/Hooks/UseAuth";
-import { VeterinarianIdentity } from "@/Features/CareTeam/Pages/CareTeamPage";
 import { PetPhoto } from "@/Features/Pets/Components/PetCard";
 import { PET_CATEGORY_LABELS } from "@/Features/Pets/Types/Pet.types";
-import { describeAge, describeSex } from "@/Lib/Utils/PetFormat";
+import {
+  capitalizeName,
+  describeAge,
+  describeSex,
+  formatVetName,
+} from "@/Lib/Utils/PetFormat";
 import { listEligiblePets, type EligiblePet } from "../Api/MessagesApi";
 import { ConversationList } from "../Components/ConversationList/ConversationList";
 import { MessageBubble } from "../Components/MessageBubble/MessageBubble";
@@ -41,20 +45,33 @@ export default function ConversationsPage() {
   const [actionError, setActionError] = useState("");
   const [eligiblePets, setEligiblePets] = useState<EligiblePet[]>([]);
   const userRole = user?.is_veterinarian ? "veterinarian" : "owner";
+  const isVetViewer = !preview && userRole === "veterinarian";
   const bottomRef = useRef<HTMLDivElement>(null);
   const openedPet = useRef<string | null>(null);
+  const refreshedNotification = useRef<string | null>(null);
 
   const list = preview ? samples : live.conversations;
   const selected = list.find((c) => c.id === selectedId) ?? null;
   const unreadCount = list.filter((c) => c.unread_count > 0).length;
   const filtered = list.filter(
-    (c) =>
-      (!unreadOnly || c.unread_count > 0) &&
-      `${c.veterinarian.first_name} ${c.veterinarian.last_name} ${c.pet.name}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+    (c) => {
+      return (
+        (!unreadOnly || c.unread_count > 0) &&
+        `${c.pet.name} ${c.owner_name} ${c.veterinarian.first_name} ${c.veterinarian.last_name}`
+          .toLowerCase()
+          .includes(query.trim().toLowerCase())
+      );
+    },
   );
   const draft = selected ? (drafts[selected.id] ?? "") : "";
+  const conversationPartnerName = selected
+    ? isVetViewer
+      ? selected.owner_name
+      : formatVetName(
+          selected.veterinarian.first_name,
+          selected.veterinarian.last_name,
+        )
+    : "";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -71,26 +88,44 @@ export default function ConversationsPage() {
   useEffect(() => {
     if (preview || live.status !== "ready") return;
     const petParam = params.get("pet");
+    const notificationParam = params.get("notification");
     if (!petParam) {
       openedPet.current = null;
+      refreshedNotification.current = null;
       return;
     }
-    if (openedPet.current === petParam) return;
+    const selectionKey = `${petParam}:${notificationParam ?? ""}`;
+    if (
+      notificationParam &&
+      refreshedNotification.current !== selectionKey
+    ) {
+      refreshedNotification.current = selectionKey;
+      live.reload();
+      return;
+    }
+    if (openedPet.current === selectionKey) return;
     const thread = live.conversations.find(
       (c) => c.pet.id === Number(petParam),
     );
     if (thread) {
-      openedPet.current = petParam;
+      openedPet.current = selectionKey;
       setSelectedId(thread.id);
       setMobileThread(true);
-      if (thread.unread_count > 0)
+      if (thread.unread_count > 0 || notificationParam)
         live
           .markRead(thread.id)
           .catch(() =>
             setActionError("Couldn’t mark this conversation as read."),
           );
     }
-  }, [params, preview, live.status, live.conversations, live.markRead]);
+  }, [
+    params,
+    preview,
+    live.status,
+    live.conversations,
+    live.markRead,
+    live.reload,
+  ]);
 
   useEffect(() => {
     const container = bottomRef.current?.parentElement;
@@ -261,6 +296,7 @@ export default function ConversationsPage() {
                   conversations={filtered}
                   selectedId={selectedId}
                   onSelect={select}
+                  isVeterinarian={isVetViewer}
                 />
               ) : (
                 <div className={styles.empty}>
@@ -313,7 +349,10 @@ export default function ConversationsPage() {
                     >
                       <ArrowLeft size={20} />
                     </Button>
-                    <VeterinarianIdentity vet={selected.veterinarian} />
+                    <div className={styles.conversationIdentity}>
+                      <h2>{capitalizeName(selected.pet.name)}</h2>
+                      <p>{conversationPartnerName}</p>
+                    </div>
                   </header>
 
                   <details className={styles.mobileContext}>
@@ -327,7 +366,7 @@ export default function ConversationsPage() {
                   <div
                     className={styles.messages}
                     role="log"
-                    aria-label={`Messages with Dr. ${selected.veterinarian.last_name}`}
+                    aria-label={`Messages with ${conversationPartnerName}`}
                     aria-live="polite"
                   >
                     <p className={styles.dateLabel}>
@@ -340,7 +379,7 @@ export default function ConversationsPage() {
                         <MessageBubble
                           key={m.id}
                           message={m}
-                          veterinarianName={`Dr. ${selected.veterinarian.last_name}`}
+                          senderName={conversationPartnerName}
                           preview={preview}
                         />
                       ))

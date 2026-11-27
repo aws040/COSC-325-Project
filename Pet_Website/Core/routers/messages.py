@@ -53,6 +53,7 @@ class ConversationPetOut(BaseModel):
 class ConversationOut(BaseModel):
     id: int
     veterinarian: VetBrief
+    owner_name: str
     pet: ConversationPetOut
     unread_count: int
     messages: list[MessageOut]
@@ -106,6 +107,7 @@ def _conversation_out(
             clinic_name=veterinarian.clinic_name,
             specialty=veterinarian.specialty,
         ),
+        owner_name=f"{pet.owner.first_name} {pet.owner.last_name}",
         pet=ConversationPetOut(
             id=pet.id,
             name=pet.name,
@@ -130,7 +132,7 @@ def _get_conversation(
     return db.scalar(
         select(Conversation)
         .options(
-            joinedload(Conversation.pet),
+            joinedload(Conversation.pet).joinedload(Pet.owner),
             joinedload(Conversation.veterinarian).joinedload(VeterinarianProfile.user),
             selectinload(Conversation.messages),
         )
@@ -167,7 +169,7 @@ def list_conversations(
     conversations = db.scalars(
         select(Conversation)
         .options(
-            joinedload(Conversation.pet),
+            joinedload(Conversation.pet).joinedload(Pet.owner),
             joinedload(Conversation.veterinarian).joinedload(VeterinarianProfile.user),
             selectinload(Conversation.messages),
         )

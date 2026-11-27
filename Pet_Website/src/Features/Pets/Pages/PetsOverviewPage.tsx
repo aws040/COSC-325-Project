@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "@/Components/Feedback/EmptyState";
 import { Button, getButtonClassName } from "@/Components/UI/Button";
 import { Card } from "@/Components/UI/Card";
+import { Select } from "@/Components/UI/Select";
 import { ROUTES } from "@/Config/Routes";
 import { PetCard } from "../Components/PetCard";
 import { usePets } from "../Hooks/UsePets";
@@ -49,23 +50,18 @@ export default function PetsOverviewPage() {
             </p>
           )}
         </div>
-        <label>
-          <span className="visually-hidden">Filter pets by category</span>
-          <select
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value as PetCategory | "");
-              setPage(1);
-            }}
-          >
-            <option value="">All pets</option>
-            {PET_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {PET_CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          aria-label="Filter pets by category"
+          value={category}
+          options={[
+            { value: "", label: "All pets" },
+            ...PET_CATEGORIES.map((c) => ({ value: c, label: PET_CATEGORY_LABELS[c] })),
+          ]}
+          onChange={(val) => {
+            setCategory(val as PetCategory | "");
+            setPage(1);
+          }}
+        />
       </div>
       {isLoading ? (
         <p role="status">Loading your companions…</p>

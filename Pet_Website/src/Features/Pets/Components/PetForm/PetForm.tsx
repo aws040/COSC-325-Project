@@ -5,11 +5,13 @@ import {
   type FormEvent,
   type InputHTMLAttributes,
 } from "react";
-import { Camera, Check, Sprout } from "lucide-react";
+import { Camera, Check, ChevronDown, Lock, Sprout } from "lucide-react";
 import { Button } from "@/Components/UI/Button";
 import { Badge, Card, CardHeading } from "@/Components/UI/Card";
+import { Select } from "@/Components/UI/Select";
 import { ApiError } from "@/Lib/Api/Clients";
 import { todayISO } from "@/Features/HealthHistory/HistoryFormat";
+import { useAuth } from "@/Features/Auth/Hooks/UseAuth";
 import {
   createPet,
   listVeterinarians,
@@ -19,6 +21,7 @@ import {
 import {
   PET_CATEGORIES,
   PET_CATEGORY_LABELS,
+  type ActivityLevel,
   type Pet,
   type PetCreate,
   type PetCategory,
@@ -26,8 +29,28 @@ import {
   type VetBrief,
 } from "../../Types/Pet.types";
 import { PetPhoto } from "../PetCard";
+import { formatVetName } from "@/Lib/Utils/PetFormat";
 import pageStyles from "../../Pages/PetsPage.module.css";
 import styles from "./PetForm.module.css";
+
+/** Fields managed by the assigned veterinarian — owners cannot edit them. */
+const VET_MANAGED_FIELDS = new Set([
+  "sex",
+  "allergies",
+  "medications",
+  "weight_kg",
+  "weight_recorded_on",
+  "microchip_number",
+] as const);
+
+/** Fields managed only by the owner — vets cannot edit them. */
+const OWNER_MANAGED_FIELDS = new Set([
+  "name",
+  "with_you_since",
+  "date_of_birth",
+  "date_of_birth_is_estimate",
+  "diet",
+] as const);
 
 type Values = {
   name: string;
@@ -45,6 +68,8 @@ type Values = {
   diet: string;
   allergies: string;
   medications: string;
+  activity_level: string;
+  activity_notes: string;
 };
 function initialValues(pet?: Pet): Values {
   return {
@@ -63,6 +88,8 @@ function initialValues(pet?: Pet): Values {
     diet: pet?.diet ?? "",
     allergies: pet?.allergies ?? "",
     medications: pet?.medications ?? "",
+    activity_level: pet?.activity_level ?? "",
+    activity_notes: pet?.activity_notes ?? "",
   };
 }
 
@@ -75,6 +102,11 @@ export function PetForm({
   onSaved: (pet: Pet) => void;
   onCancel: () => void;
 }) {
+  const { user } = useAuth();
+  const isEditing = Boolean(initial);
+  // Determine role: "vet" if the current user is the assigned veterinarian, otherwise "owner"
+  const isVet = isEditing && user?.is_veterinarian
+    && initial?.veterinarian?.id === user.id;
   const [values, setValues] = useState(() => initialValues(initial));
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -84,6 +116,21 @@ export function PetForm({
   const [saving, setSaving] = useState(false);
   // Keep the created ID if the separate photo upload fails: retry must never create a second pet.
   const [savedPet, setSavedPet] = useState<Pet | null>(null);
+  // Sex dropdown state
+  const [sexDropdownOpen, setSexDropdownOpen] = useState(false);
+  const sexDropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close sex dropdown when clicking outside
+  useEffect(() => {
+    if (!sexDropdownOpen) return;
+    const handler = (e: MouseEvent) => {
+      if (sexDropdownRef.current && !sexDropdownRef.current.contains(e.target as Node)) {
+        setSexDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [sexDropdownOpen]);
   const [vet, setVet] = useState<VetBrief | null>(
     initial?.veterinarian ?? null,
   );
@@ -96,6 +143,18 @@ export function PetForm({
   const today = todayISO();
   const set = <K extends keyof Values>(key: K, value: Values[K]) =>
     setValues((v) => ({ ...v, [key]: value }));
+
+  /** Check if a field is editable by the current role */
+  const canEditField = (field: string): boolean => {
+    if (!isEditing) return true; // creating: everyone can edit everything
+    const f = field as any;
+    if (isVet) {
+      // Vets can edit vet-managed fields and shared fields (not owner-only)
+      return VET_MANAGED_FIELDS.has(f) || !OWNER_MANAGED_FIELDS.has(f);
+    }
+    // Owners can edit owner-managed fields and shared fields (not vet-only)
+    return !VET_MANAGED_FIELDS.has(f);
+  };
 
   useEffect(() => {
     if (!file) {
@@ -194,6 +253,8 @@ export function PetForm({
       veterinarian_name_other: vet
         ? null
         : (initial?.veterinarian_name_other ?? null),
+      activity_level: (values.activity_level as ActivityLevel | null) || null,
+      activity_notes: values.activity_notes || null,
     };
     let stored: Pet | null = null;
     try {
@@ -271,46 +332,60 @@ export function PetForm({
           </p>
           <fieldset className={styles.fields} disabled={saving}>
             <Card>
-              <CardHeading title="Basic information" />
+              <CardHeading
+                title="Basic information"
+                action={isEditing && isVet ? (
+                  <Badge tone="peach">Owner-managed</Badge>
+                ) : undefined}
+              />
               <div className={styles.grid}>
-                {input("name", "Pet name *", {
-                  required: true,
-                  maxLength: 100,
-                  autoComplete: "off",
-                })}
-                <label className={styles.field} htmlFor="pet-sex">
-                  <span>Sex · Optional</span>
-                  <select
-                    id="pet-sex"
-                    value={values.sex}
-                    onChange={(e) => set("sex", e.target.value as Sex)}
-                  >
-                    <option value="unknown">Not specified</option>
-                    <option value="female">Female</option>
-                    <option value="male">Male</option>
-                  </select>
-                </label>
-                {input("date_of_birth", "Date of birth · Optional", {
-                  type: "date",
-                  max: today,
-                })}
-                <label className={styles.checkbox}>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(
-                      values.date_of_birth && values.date_of_birth_is_estimate,
-                    )}
-                    disabled={!values.date_of_birth}
-                    onChange={(e) =>
-                      set("date_of_birth_is_estimate", e.target.checked)
-                    }
-                  />
-                  This date is an estimate
-                </label>
-                {input("with_you_since", "With you since · Optional", {
-                  type: "date",
-                  max: today,
-                })}
+                {isEditing && isVet ? (
+                  <>
+                    <div className={styles.field}>
+                      <label htmlFor="pet-name">Pet name</label>
+                      <input id="pet-name" className={styles.readOnlyInput} value={values.name} disabled aria-readonly />
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="pet-date_of_birth">Date of birth</label>
+                      <input id="pet-date_of_birth" className={styles.readOnlyInput}
+                        value={values.date_of_birth || "Not recorded"} disabled aria-readonly />
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="pet-with_you_since">With you since</label>
+                      <input id="pet-with_you_since" className={styles.readOnlyInput}
+                        value={values.with_you_since || "Not recorded"} disabled aria-readonly />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {input("name", "Pet name *", {
+                      required: true,
+                      maxLength: 100,
+                      autoComplete: "off",
+                    })}
+                    {input("date_of_birth", "Date of birth · Optional", {
+                      type: "date",
+                      max: today,
+                    })}
+                    <label className={styles.checkbox}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(
+                          values.date_of_birth && values.date_of_birth_is_estimate,
+                        )}
+                        disabled={!values.date_of_birth}
+                        onChange={(e) =>
+                          set("date_of_birth_is_estimate", e.target.checked)
+                        }
+                      />
+                      This date is an estimate
+                    </label>
+                    {input("with_you_since", "With you since · Optional", {
+                      type: "date",
+                      max: today,
+                    })}
+                  </>
+                )}
               </div>
             </Card>
             <Card>
@@ -354,45 +429,257 @@ export function PetForm({
               </p>
             </Card>
             <Card>
-              <CardHeading title="Health & everyday care" />
+              <CardHeading
+                title="Clinical information"
+                action={isEditing && !isVet ? (
+                  <Badge tone="peach">
+                    <Lock size={12} aria-hidden="true" />
+                    Managed by veterinarian
+                  </Badge>
+                ) : isEditing && isVet ? (
+                  <Badge tone="peach">Veterinarian view</Badge>
+                ) : undefined}
+              />
               <div className={styles.grid}>
-                {input("allergies", "Known allergies / sensitivities", {
-                  placeholder: "e.g. None known",
-                })}
-                {input("medications", "Current medication / supplements")}
-                {input("weight_kg", "Last reported weight (kg)", {
-                  type: "number",
-                  min: "0.001",
-                  max: "9999",
-                  step: "0.001",
-                })}
-                {input("weight_recorded_on", "Date weighed", {
-                  type: "date",
-                  max: today,
-                  disabled: !values.weight_kg,
-                })}
-                {input("microchip_number", "Microchip number · Optional", {
-                  maxLength: 40,
-                  pattern: "[0-9\\s\\-]{9,40}",
-                  title: "9 to 15 digits; spaces and dashes are allowed",
-                })}
-                <label
-                  className={`${styles.field} ${styles.full}`}
-                  htmlFor="pet-diet"
-                >
-                  <span>Diet, habitat & handling notes</span>
-                  <textarea
-                    id="pet-diet"
-                    rows={4}
-                    value={values.diet}
-                    onChange={(e) => set("diet", e.target.value)}
-                    placeholder="Food, routines, enclosure details, and what helps your companion feel at home."
-                  />
-                </label>
+                {isEditing && !canEditField("sex") ? (
+                  <div className={styles.field}>
+                    <label htmlFor="pet-sex">Sex</label>
+                    <input
+                      id="pet-sex"
+                      className={styles.readOnlyInput}
+                      value={values.sex || "Not specified"}
+                      disabled
+                      aria-readonly
+                    />
+                  </div>
+                ) : (
+                  <div className={styles.field} ref={sexDropdownRef}>
+                    <span>Sex · Optional</span>
+                    <div className={styles.sexDropdown}>
+                      <button
+                        type="button"
+                        className={styles.sexDropdownBtn}
+                        onClick={() => setSexDropdownOpen((o) => !o)}
+                        aria-label="Select sex"
+                        aria-expanded={sexDropdownOpen}
+                      >
+                        <span className={styles.sexDropdownLabel}>
+                          {values.sex === "unknown" ? "Not specified" : values.sex === "female" ? "Female" : "Male"}
+                        </span>
+                        <ChevronDown size={16} aria-hidden="true" />
+                      </button>
+                      {sexDropdownOpen && (
+                        <div className={styles.sexDropdownMenu}>
+                          {(["unknown", "female", "male"] as Sex[]).map((option) => (
+                            <button
+                              key={option}
+                              type="button"
+                              className={`${styles.sexDropdownItem} ${values.sex === option ? styles.sexDropdownItemActive : ""}`}
+                              onClick={() => {
+                                set("sex", option);
+                                setSexDropdownOpen(false);
+                              }}
+                            >
+                              {option === "unknown" ? "Not specified" : option === "female" ? "Female" : "Male"}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {isEditing && !canEditField("allergies") ? (
+                  <div className={styles.field}>
+                    <label htmlFor="pet-allergies">Known allergies / sensitivities</label>
+                    <input
+                      id="pet-allergies"
+                      className={styles.readOnlyInput}
+                      value={values.allergies || "Not recorded"}
+                      disabled
+                      aria-readonly
+                    />
+                  </div>
+                ) : (
+                  input("allergies", "Known allergies / sensitivities", {
+                    placeholder: "e.g. None known",
+                  })
+                )}
+                {isEditing && !canEditField("medications") ? (
+                  <div className={styles.field}>
+                    <label htmlFor="pet-medications">Current medication / supplements</label>
+                    <input
+                      id="pet-medications"
+                      className={styles.readOnlyInput}
+                      value={values.medications || "Not recorded"}
+                      disabled
+                      aria-readonly
+                    />
+                  </div>
+                ) : (
+                  input("medications", "Current medication / supplements")
+                )}
+                {isEditing && !canEditField("weight_kg") ? (
+                  <div className={styles.field}>
+                    <label htmlFor="pet-weight_kg">Last reported weight (kg)</label>
+                    <input
+                      id="pet-weight_kg"
+                      className={styles.readOnlyInput}
+                      value={values.weight_kg || "Not recorded"}
+                      disabled
+                      aria-readonly
+                    />
+                  </div>
+                ) : (
+                  input("weight_kg", "Last reported weight (kg)", {
+                    type: "number",
+                    min: "0.001",
+                    max: "9999",
+                    step: "0.001",
+                  })
+                )}
+                {isEditing && !canEditField("weight_recorded_on") ? (
+                  <div className={styles.field}>
+                    <label htmlFor="pet-weight_recorded_on">Date weighed</label>
+                    <input
+                      id="pet-weight_recorded_on"
+                      className={styles.readOnlyInput}
+                      value={values.weight_recorded_on || "Not recorded"}
+                      disabled
+                      aria-readonly
+                    />
+                  </div>
+                ) : (
+                  input("weight_recorded_on", "Date weighed", {
+                    type: "date",
+                    max: today,
+                    disabled: !values.weight_kg,
+                  })
+                )}
+                {isEditing && !canEditField("microchip_number") ? (
+                  <div className={styles.field}>
+                    <label htmlFor="pet-microchip_number">Microchip number</label>
+                    <input
+                      id="pet-microchip_number"
+                      className={styles.readOnlyInput}
+                      value={values.microchip_number || "Not recorded"}
+                      disabled
+                      aria-readonly
+                    />
+                  </div>
+                ) : (
+                  input("microchip_number", "Microchip number · Optional", {
+                    maxLength: 40,
+                    pattern: "[0-9\\s\\-]{9,40}",
+                    title: "9 to 15 digits; spaces and dashes are allowed",
+                  })
+                )}
               </div>
+              {isEditing && !isVet && (
+                <p className={styles.hint}>
+                  Your veterinarian manages these clinical fields. They can update
+                  sex, weight, allergies, medications, and microchip number.
+                </p>
+              )}
+              {isEditing && isVet && (
+                <p className={styles.hint}>
+                  You can update clinical fields for this pet. Owner-managed fields
+                  are read-only.
+                </p>
+              )}
             </Card>
             <Card>
-              <CardHeading title="Your care team" />
+              <CardHeading
+                title="Diet, habitat & handling"
+                action={isEditing && isVet ? (
+                  <Badge tone="peach">Owner-managed</Badge>
+                ) : undefined}
+              />
+              <div className={styles.grid}>
+                {isEditing && isVet ? (
+                  <div className={`${styles.field} ${styles.full}`}>
+                    <label htmlFor="pet-diet">Diet, habitat & handling notes</label>
+                    <textarea
+                      id="pet-diet"
+                      rows={4}
+                      className={styles.readOnlyInput}
+                      value={values.diet || "Not recorded"}
+                      disabled
+                      aria-readonly
+                    />
+                  </div>
+                ) : (
+                  <label
+                    className={`${styles.field} ${styles.full}`}
+                    htmlFor="pet-diet"
+                  >
+                    <span>Diet, habitat & handling notes</span>
+                    <textarea
+                      id="pet-diet"
+                      rows={4}
+                      value={values.diet}
+                      onChange={(e) => set("diet", e.target.value)}
+                      placeholder="Food, routines, enclosure details, and what helps your companion feel at home."
+                    />
+                  </label>
+                )}
+              </div>
+              {isEditing && isVet && (
+                <p className={styles.hint}>
+                  Diet, habitat & handling notes are managed by the pet owner.
+                </p>
+              )}
+            </Card>
+            <Card>
+              <CardHeading
+                title="Activity"
+                action={isEditing && isVet ? (
+                  <Badge tone="peach">Owner-managed</Badge>
+                ) : undefined}
+              />
+              <div className={styles.grid}>
+                {isEditing && isVet ? (
+                  <>
+                    <div className={styles.field}>
+                      <label htmlFor="pet-activity_level">Activity level</label>
+                      <input
+                        id="pet-activity_level"
+                        className={styles.readOnlyInput}
+                        value={values.activity_level || "Not recorded"}
+                        disabled
+                        aria-readonly
+                      />
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor="pet-activity_notes">Activity notes</label>
+                      <input
+                        id="pet-activity_notes"
+                        className={styles.readOnlyInput}
+                        value={values.activity_notes || "Not recorded"}
+                        disabled
+                        aria-readonly
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {input("activity_level", "Activity level · Optional", {
+                      placeholder: "e.g. Active, Moderate, Low",
+                    })}
+                    {input("activity_notes", "Activity notes · Optional", {
+                      placeholder: "e.g. Daily walks, prefers morning activity",
+                    })}
+                  </>
+                )}
+              </div>
+              {isEditing && isVet && (
+                <p className={styles.hint}>
+                  Activity information is managed by the pet owner.
+                </p>
+              )}
+            </Card>
+            {!isVet && (
+              <Card>
+                <CardHeading title="Your care team" />
               <p className={pageStyles.muted}>
                 Optional · A connected veterinarian can read this pet’s profile
                 and health history.
@@ -421,39 +708,40 @@ export function PetForm({
                   </Button>
                 </p>
               ) : (
-                <label className={styles.field} htmlFor="pet-vet">
+                <div className={styles.field}>
                   <span>Connected veterinarian</span>
-                  <select
+                  <Select
                     id="pet-vet"
-                    value={vet?.id ?? ""}
-                    onChange={(e) =>
+                    aria-label="Select connected veterinarian"
+                    value={vet?.id?.toString() ?? ""}
+                    onChange={(val) => {
+                      const selectedId = val ? Number(val) : null;
                       setVet(
-                        vets.find((v) => v.id === Number(e.target.value)) ??
-                          null,
-                      )
-                    }
-                  >
-                    <option value="">No connected veterinarian</option>
-                    {vet && !vets.some((v) => v.id === vet.id) && (
-                      <option value={vet.id}>
-                        Dr. {vet.first_name} {vet.last_name}
-                      </option>
-                    )}
-                    {vets.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        Dr. {v.first_name} {v.last_name}
-                        {v.clinic_name ? ` · ${v.clinic_name}` : ""}
-                      </option>
-                    ))}
-                  </select>
+                        selectedId
+                          ? vets.find((v) => v.id === selectedId) ?? vet
+                          : null,
+                      );
+                    }}
+                    options={[
+                      { value: "", label: "No connected veterinarian" },
+                      ...(vet && !vets.some((v) => v.id === vet.id)
+                        ? [{ value: vet.id.toString(), label: formatVetName(vet.first_name, vet.last_name) }]
+                        : []),
+                      ...vets.map((v) => ({
+                        value: v.id.toString(),
+                        label: `${formatVetName(v.first_name, v.last_name)}${v.clinic_name ? ` · ${v.clinic_name}` : ""}`,
+                      })),
+                    ]}
+                  />
                   {vets.length === 0 && (
                     <span className={styles.hint}>
                       No matches. Try another name or save without a connection.
                     </span>
                   )}
-                </label>
+                </div>
               )}
-            </Card>
+              </Card>
+            )}
           </fieldset>
         </div>
         <aside className={pageStyles.stack}>
@@ -469,22 +757,26 @@ export function PetForm({
               ) : (
                 <Camera size={26} strokeWidth={1.5} aria-hidden="true" />
               )}
-              <label className={styles.photoLabel} htmlFor="pet-photo">
-                {preview || initial?.photo_url
-                  ? "Change photo"
-                  : "Add a photo · Optional"}
-              </label>
-              <input
-                ref={fileRef}
-                id="pet-photo"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={saving}
-                onChange={(e) => choosePhoto(e.target.files?.[0])}
-              />
+              {!isVet && (
+                <>
+                  <label className={styles.photoLabel} htmlFor="pet-photo">
+                    {preview || initial?.photo_url
+                      ? "Change photo"
+                      : "Add a photo · Optional"}
+                  </label>
+                  <input
+                    ref={fileRef}
+                    id="pet-photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={saving}
+                    onChange={(e) => choosePhoto(e.target.files?.[0])}
+                  />
+                </>
+              )}
             </div>
-            <p className={styles.hint}>JPEG, PNG or WebP · Up to 5 MB</p>
-            {photoError && (
+            {!isVet && <p className={styles.hint}>JPEG, PNG or WebP · Up to 5 MB</p>}
+            {photoError && !isVet && (
               <p role="alert" className={styles.fieldError}>
                 {photoError}{" "}
                 <Button variant="ghost" onClick={() => setPhotoError("")}>
@@ -492,7 +784,7 @@ export function PetForm({
                 </Button>
               </p>
             )}
-            {file && (
+            {file && !isVet && (
               <Button
                 variant="ghost"
                 disabled={saving}
@@ -530,8 +822,9 @@ export function PetForm({
             <Sprout size={24} aria-hidden="true" />
             <h2 className={styles.tipTitle}>Every species is different.</h2>
             <p className={pageStyles.muted}>
-              Add the care details that matter to your companion. Your
-              veterinarian can guide species-specific care and prevention.
+              {isVet
+                ? "Review the care details the owner has provided. You can update clinical fields like sex, weight, allergies, medications, and microchip number."
+                : "Add the care details that matter to your companion. Your veterinarian can guide species-specific care and prevention."}
             </p>
           </Card>
         </aside>

@@ -11,6 +11,7 @@ export const previewConversations: Conversation[] = [
       clinic_name: "Willow Veterinary",
       specialty: "Exotic animal care",
     },
+    owner_name: "Amelia Chen",
     pet: {
       id: -1,
       name: "Juniper",
@@ -53,6 +54,7 @@ export const previewConversations: Conversation[] = [
       clinic_name: "Willow Veterinary",
       specialty: "Companion animal care",
     },
+    owner_name: "Jordan Lee",
     pet: {
       id: -2,
       name: "Miso",

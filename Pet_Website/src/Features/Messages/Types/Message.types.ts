@@ -9,6 +9,7 @@ export interface Message {
 export interface Conversation {
   id: number;
   veterinarian: VetBrief;
+  owner_name: string;
   pet: Pick<
     Pet,
     | "id"

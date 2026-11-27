@@ -44,6 +44,21 @@
   align-items: center;
   gap: var(--space-3);
 }
+.petLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+.petLink:hover > span > span:first-child,
+.petLink:focus-visible > span > span:first-child {
+  text-decoration: underline;
+}
+.petLink > span {
+  display: flex;
+  flex-direction: column;
+}
 .pet .photo {
   width: 54px;
   height: 60px;

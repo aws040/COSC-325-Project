@@ -11,3 +11,19 @@ export function describeAge(age: Age | null): string | null {
 export function describeSex(sex: string): string | null {
   return sex === "unknown" ? null : sex.charAt(0).toUpperCase() + sex.slice(1);
 }
+
+/** Capitalize the first letter of each word in a name: "luna" -> "Luna", "max power" -> "Max Power". */
+export function capitalizeName(name: string | null | undefined): string {
+  if (!name) return "";
+  return name.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/** Format a vet's display name with "Dr." prefix: "jane smith" -> "Dr. Jane Smith". */
+export function formatVetName(first: string | null | undefined, last: string | null | undefined): string {
+  const f = capitalizeName(first);
+  const l = capitalizeName(last);
+  if (f && l) return `Dr. ${f} ${l}`;
+  if (f) return `Dr. ${f}`;
+  if (l) return `Dr. ${l}`;
+  return "Dr.";
+}

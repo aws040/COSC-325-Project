@@ -1,5 +1,5 @@
 import { ApiError } from "@/Lib/Api/Clients";
-import { describeAge } from "@/Lib/Utils/PetFormat";
+import { capitalizeName, describeAge, formatVetName } from "@/Lib/Utils/PetFormat";
 import type { HistoryEntry } from "@/Features/HealthHistory/Types/History.types";
 
 // Re-exported so existing imports keep working; the code now lives in lib/utils/PetFormat.ts.
@@ -23,13 +23,14 @@ export function todayISO(): string {
 /** The label under each entry: "Owner-entered · Amelia Park" or "Veterinarian-authored · Dr. Elena Rivera". */
 export function describeAuthor(entry: Pick<HistoryEntry, "author_role" | "recorded_by">) {
   const isVet = entry.author_role === "veterinarian";
-  const who = entry.recorded_by
-    ? `${entry.recorded_by.first_name} ${entry.recorded_by.last_name}`.trim()
+  const recorded = entry.recorded_by;
+  const name = recorded
+    ? (isVet ? formatVetName(recorded.first_name, recorded.last_name) : capitalizeName(`${recorded.first_name} ${recorded.last_name}`))
     : null;
   return {
     isVet,
     label: isVet ? "Veterinarian-authored" : "Owner-entered",
-    name: who ? (isVet ? `Dr. ${who}` : who) : null,
+    name,
   };
 }
 

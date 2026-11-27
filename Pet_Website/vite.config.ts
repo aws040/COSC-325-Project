@@ -12,7 +12,6 @@ export default defineConfig({
   },
   server: {
     allowedHosts: [
-      'aws040.local',
       'localhost',
       '10.103.14.7'
     ],

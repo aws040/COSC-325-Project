@@ -180,6 +180,66 @@ CREATE TABLE care_tasks (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
+-- appointments: owner booking requests for their pet's assigned veterinarian
+-- ---------------------------------------------------------------------
+CREATE TABLE appointments (
+  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  pet_id          BIGINT UNSIGNED NOT NULL,
+  owner_id        BIGINT UNSIGNED NOT NULL,
+  veterinarian_id BIGINT UNSIGNED NOT NULL,
+  title           VARCHAR(100)    NOT NULL,
+  starts_at       DATETIME        NOT NULL,             -- UTC instant
+  ends_at         DATETIME        NOT NULL,             -- UTC instant
+  time_zone       VARCHAR(64)     NOT NULL,             -- IANA zone for display
+  status          ENUM('pending','confirmed','cancelled','completed') NOT NULL DEFAULT 'pending',
+  location        VARCHAR(200)    NOT NULL,
+  notes           TEXT            NULL,
+  created_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP
+                                  ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_appointments_owner_start (owner_id, starts_at),
+  KEY idx_appointments_vet_start (veterinarian_id, starts_at),
+  CONSTRAINT chk_appointments_time CHECK (ends_at > starts_at),
+  CONSTRAINT fk_appointments_pet
+    FOREIGN KEY (pet_id) REFERENCES pets (id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_appointments_owner
+    FOREIGN KEY (owner_id) REFERENCES users (id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_appointments_vet
+    FOREIGN KEY (veterinarian_id) REFERENCES veterinarian_profiles (user_id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- appointment_notifications: unread request alerts and appointment reminders
+-- ---------------------------------------------------------------------
+CREATE TABLE appointment_notifications (
+  id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  appointment_id    BIGINT UNSIGNED NOT NULL,
+  recipient_id      BIGINT UNSIGNED NOT NULL,
+  notification_type VARCHAR(40)     NOT NULL,
+  body              TEXT            NOT NULL,
+  is_read           TINYINT(1)      NOT NULL DEFAULT 0,
+  created_at        TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_appointment_notification_recipient_type
+    (appointment_id, recipient_id, notification_type),
+  KEY idx_appointment_notifications_recipient_read
+    (recipient_id, is_read, created_at),
+  CONSTRAINT chk_appointment_notification_type CHECK (
+    notification_type IN ('appointment_request', 'appointment_reminder_24h', 'appointment_reminder_30m')
+  ),
+  CONSTRAINT fk_appointment_notifications_appointment
+    FOREIGN KEY (appointment_id) REFERENCES appointments (id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_appointment_notifications_recipient
+    FOREIGN KEY (recipient_id) REFERENCES users (id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
 -- Payment information: intentionally left out until the payment approach
 -- is decided. If you use a provider like Stripe, store only their customer
 -- ID on users (e.g. payment_customer_id) and never raw card numbers.

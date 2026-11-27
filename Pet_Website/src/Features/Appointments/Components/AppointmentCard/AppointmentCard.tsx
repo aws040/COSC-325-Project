@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import { ClipboardList } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Badge, Card } from "@/Components/UI/Card";
 import { PetPhoto } from "@/Features/Pets/Components/PetCard";
+import { ROUTES } from "@/Config/Routes";
 import { VeterinarianIdentity } from "@/Features/CareTeam/Pages/CareTeamPage";
+import { capitalizeName } from "@/Lib/Utils/PetFormat";
 import type { Appointment } from "../../Types/Appointment.types";
 import styles from "./AppointmentCard.module.css";
 
@@ -47,15 +50,17 @@ export function AppointmentCard({
           <p>{a.location}</p>
         </div>
         <div className={styles.pet}>
-          <PetPhoto
-            src={a.pet.photo_url}
-            name={a.pet.name}
-            className={styles.photo}
-          />
-          <div>
-            <p>{a.pet.name}</p>
-            <p className={styles.muted}>{a.pet.breed || a.pet.species}</p>
-          </div>
+          <Link to={ROUTES.pet(a.pet.id)} className={styles.petLink}>
+            <PetPhoto
+              src={a.pet.photo_url}
+              name={capitalizeName(a.pet.name)}
+              className={styles.photo}
+            />
+            <span>
+              <span>{capitalizeName(a.pet.name)}</span>
+              <span className={styles.muted}>{a.pet.breed || a.pet.species}</span>
+            </span>
+          </Link>
         </div>
         <VeterinarianIdentity vet={a.veterinarian} />
         <Badge

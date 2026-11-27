@@ -9,6 +9,10 @@ import { Header } from "@/Components/Layout/Header";
 import { Sidebar } from "@/Components/Layout/Sidebar";
 import type { RouteHandle } from "@/Config/Routes";
 import type { User } from "@/Features/Auth/Types/Auth.types";
+import { markConversationRead } from "@/Features/Messages/Api/MessagesApi";
+import { markNotificationRead } from "@/Features/Notifications/Api/NotificationsApi";
+import { useNotifications } from "@/Features/Notifications/Hooks/UseNotifications";
+import type { AppNotification } from "@/Features/Notifications/Types/Notification.types";
 import styles from "./PageShell.module.css";
 import { PageShellContext } from "./PageShellContext";
 
@@ -17,7 +21,6 @@ interface PageShellProps {
   onLogout: () => void;
   /** Number shown on the Messages link. TODO: feed from the messages feature. */
   unreadMessages?: number;
-  hasNotifications?: boolean;
 }
 
 /**
@@ -28,13 +31,26 @@ export function PageShell({
   user,
   onLogout,
   unreadMessages = 0,
-  hasNotifications = false,
 }: PageShellProps) {
   const [navOpen, setNavOpen] = useState(false);
   const mainRef = useRef<HTMLDivElement>(null);
   const [crumbOverride, setCrumbOverride] = useState<string[] | null>(null);
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const matches = useMatches();
+  const { notifications, unreadCount, refresh: refreshNotifications } =
+    useNotifications(user.id, location.key);
+
+  function handleNotificationSelected(notification: AppNotification) {
+    const markRead = notification.type === "message"
+      ? notification.conversation_id
+        ? markConversationRead(notification.conversation_id)
+        : Promise.resolve()
+      : markNotificationRead(notification.id);
+    markRead
+      .catch(() => undefined)
+      .finally(refreshNotifications);
+  }
 
   // Default breadcrumb: the `crumb` labels from the matched routes (see src/Routes.tsx).
   const routeCrumbs = matches
@@ -128,7 +144,9 @@ export function PageShell({
             onLogout={onLogout}
             onMenuClick={() => setNavOpen(true)}
             navOpen={navOpen}
-            hasNotifications={hasNotifications}
+            notifications={notifications}
+            unreadNotificationCount={unreadCount}
+            onNotificationSelected={handleNotificationSelected}
           />
           <main id="main-content" className={styles.content} tabIndex={-1}>
             <div className={styles.container}>

@@ -6,6 +6,19 @@ export const MAX_CONVERSATION_TURNS = 10;
 export interface ChatTurn {
   role: "user" | "assistant";
   content: string;
+  /** Optional timestamp when the turn was created (ISO string). */
+  timestamp?: string;
+}
+
+export interface ConversationItem {
+  id: string;
+  petId: number;
+  petName: string;
+  title: string;
+  turns: ChatTurn[];
+  disclaimer: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface AskRequest {

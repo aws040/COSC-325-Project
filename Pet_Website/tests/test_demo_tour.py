@@ -61,20 +61,28 @@ def test_full_lifecycle_tour(client):
     titles = [e["title"] for e in history["data"]]
     assert titles == ["Annual wellness exam", "Rabies vaccine"]
 
-    # 5. Update the pet's weight
+    # 5. Update the pet's name (owner-managed field)
     updated = client.patch(
         f"{API}/pets/{pet_id}",
-        json={"weight_kg": 4.5},
+        json={"name": "Luna May"},
         headers=headers,
     ).json()
-    assert updated["weight_kg"] == 4.5
-    assert updated["weight_recorded_on"] == date.today().isoformat()  # auto-dated
+    assert updated["name"] == "Luna May"
 
-    # 6. Verify pet count on profile
+    # 6. Owner cannot update vet-managed fields (sex, microchip)
+    blocked = client.patch(
+        f"{API}/pets/{pet_id}",
+        json={"sex": "male", "microchip_number": "000000000000000"},
+        headers=headers,
+    ).json()
+    assert blocked["sex"] == "female"  # unchanged
+    assert blocked["microchip_number"] is None  # unchanged
+
+    # 7. Verify pet count on profile
     profile = client.get(f"{API}/users/me", headers=headers).json()
     assert profile["pet_count"] == 1
 
-    # 7. Delete the pet (and its history cascades)
+    # 8. Delete the pet (and its history cascades)
     assert client.delete(f"{API}/pets/{pet_id}", headers=headers).status_code == 204
     assert client.get(f"{API}/pets/{pet_id}", headers=headers).status_code == 404
     assert client.get(f"{API}/history/{entry1['id']}", headers=headers).status_code == 404

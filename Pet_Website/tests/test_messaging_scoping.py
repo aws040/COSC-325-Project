@@ -33,7 +33,10 @@ def test_two_user_conversation_scoping(client, messaging_participants):
     # 1. Owner can list their conversations and send a message
     res_owner_convos = client.get(f"{API}/conversations", headers=owner_headers)
     assert res_owner_convos.status_code == 200
-    assert any(c["id"] == convo_id for c in res_owner_convos.json()["data"])
+    owner_convo = next(
+        c for c in res_owner_convos.json()["data"] if c["id"] == convo_id
+    )
+    assert owner_convo["owner_name"] == "Test User"
 
     res_send = client.post(
         f"{API}/conversations/{convo_id}/messages",
@@ -51,6 +54,7 @@ def test_two_user_conversation_scoping(client, messaging_participants):
     res_vet_convos = client.get(f"{API}/conversations", headers=vet_headers)
     assert res_vet_convos.status_code == 200
     vet_convo = next(c for c in res_vet_convos.json()["data"] if c["id"] == convo_id)
+    assert vet_convo["owner_name"] == "Test User"
     assert len(vet_convo["messages"]) == 1
     assert vet_convo["messages"][0]["sender"] == "care_team"
 
